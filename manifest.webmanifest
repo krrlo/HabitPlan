@@ -1,10 +1,9 @@
 {
-  "name": "꿀꿀 목욕탕",
-  "short_name": "꿀꿀 목욕탕",
+  "name": "게임 놀이터",
+  "short_name": "게임 놀이터",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
-  "orientation": "portrait",
+  "display": "standalone",
   "background_color": "#bfe9ff",
   "theme_color": "#bfe9ff",
   "icons": [

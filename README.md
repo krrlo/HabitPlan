@@ -1,18 +1,32 @@
-# 꿀꿀 목욕탕
+# 게임 놀이터
 
-진흙을 뒤집어쓴 돼지를 물총으로 씻겨주는 모바일 웹 게임(PWA)입니다.
+여러 미니게임을 목록에서 골라 하고, 로그인하면 랭킹에 점수가 기록되는 모바일 웹(PWA)입니다.
 
-## 하는 법
-- 화면을 누른 채 문지르면 물총에서 물이 나가요.
-- 물통이 비면 잠깐 쉬어야 해요. 가만히 있으면 다시 차올라요.
-- 깨끗함이 95%를 넘으면 클리어. 빨리 씻길수록 별이 많아요.
-- 레벨이 오를수록 흙이 많아지고 돼지가 빨리 움직여요.
+## 게임
+| 게임 | 설명 |
+|---|---|
+| 🐷 꿀꿀 목욕탕 | 진흙 묻은 돼지를 물총으로 씻겨주는 게임 (`games/pig/`) |
 
-## 실행
-`python3 -m http.server` 후 http://localhost:8000 을 여세요. (파일을 직접 열면 일부 기능이 동작하지 않을 수 있어요.)
+새 게임 추가: `games/<id>/` 폴더에 게임을 만들고 `js/games.js`에 한 줄을 추가하면 목록에 나타납니다.
 
 ## 구성
-- `index.html`, `style.css`, `game.js`: 게임 본체 (캔버스, 외부 라이브러리 없음)
+- `index.html`, `hub.js`, `hub.css`: 게임 목록, 로그인/회원가입, 랭킹 화면
+- `js/backend.js`: Supabase 연결(로그인, 점수 저장, 랭킹 조회). 외부 라이브러리 없이 REST로 직접 호출
+- `js/config.js`: Supabase 프로젝트 URL과 anon 키를 넣는 곳
+- `docs/supabase.sql`: Supabase에서 한 번 실행하는 DB 설정(테이블, 보안 규칙, 랭킹 뷰)
+- `games/pig/`: 돼지 게임 (캔버스, 외부 라이브러리 없음)
 - `manifest.webmanifest`, `sw.js`: 홈 화면 설치와 오프라인 지원
 
-이전 습관 앱 버전은 git 기록에 남아 있어요.
+## Supabase 설정 (로그인과 랭킹을 켜려면)
+1. https://supabase.com 에서 무료 가입 후 New project 생성
+2. SQL Editor에 `docs/supabase.sql` 전체를 붙여넣고 Run
+3. Authentication > Providers > Email 에서 **Confirm email**을 끄면 가입 즉시 로그인됩니다. (켜두면 확인 메일을 눌러야 로그인돼요)
+4. Project Settings > API 에서 Project URL과 `anon public` 키를 복사해 `js/config.js`에 넣고 커밋
+   - `service_role` 키는 절대 코드에 넣지 마세요.
+
+설정 전에는 로그인/랭킹 버튼이 숨겨지고 게임만 동작합니다.
+
+## 참고
+- 점수는 브라우저에서 계산해 서버에 저장하므로, 마음먹고 조작하는 것까지는 막지 못합니다. 친구들끼리 즐기는 용도로 충분하고, 더 엄격히 하려면 서버에서 점수를 검증해야 합니다.
+- 로컬 실행: `python3 -m http.server` 후 http://localhost:8000 (파일을 직접 열면 동작하지 않아요)
+- 이전 습관 앱 버전은 git 기록에 남아 있습니다.

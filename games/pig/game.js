@@ -1,5 +1,7 @@
-'use strict';
 // 꿀꿀 목욕탕: 흙 묻은 돼지를 물총으로 씻겨주는 게임
+import * as backend from '../../js/backend.js';
+
+const GAME_ID = 'pig';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -19,6 +21,7 @@ const pctx = probe.getContext('2d', { willReadFrequently: true });
 let W = 0, H = 0, DPR = 1;
 let state = 'intro';               // intro | play | clear
 let level = 1, bestLevel = 1;
+let runScore = 0;               // 이번 판(시작하기 ~ 그만둘 때까지) 누적 점수
 let t = 0, levelTime = 0;
 let water = 100;
 let cleanPct = 0, mudStart = 1, probeTimer = 0;
@@ -233,6 +236,10 @@ function finishLevel() {
   const stars = levelTime <= par ? 3 : levelTime <= par + 15 ? 2 : 1;
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 깨끗해졌어요!`;
+  const gain = 500 + level * 200 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10));
+  runScore += gain;
+  $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
+  recordScore();
   if (level + 1 > bestLevel) {
     bestLevel = level + 1;
     try { localStorage.setItem('pig-best', String(bestLevel)); } catch {}
@@ -240,7 +247,35 @@ function finishLevel() {
   setTimeout(() => { if (state === 'clear') $('clear').hidden = false; }, 900);
 }
 
-$('start').onclick = () => { initAudio(); level = 1; startLevel(); };
+async function recordScore() {
+  const rec = $('rec');
+  rec.className = 'rec';
+  if (!backend.configured) { rec.textContent = ''; return; }
+  if (!backend.user()) {
+    rec.innerHTML = '로그인하면 랭킹에 기록돼요 → <a href="../../index.html?login=1&next=games/pig/index.html">로그인하기</a>';
+    return;
+  }
+  rec.textContent = '랭킹에 기록하는 중…';
+  try {
+    await backend.submitScore(GAME_ID, runScore);
+    rec.className = 'rec ok';
+    rec.textContent = '🏆 랭킹에 기록했어요!';
+  } catch (err) {
+    rec.className = 'rec bad';
+    rec.textContent = `기록하지 못했어요 (${err.message})`;
+  }
+}
+
+function showWho() {
+  const w = $('who');
+  const u = backend.configured ? backend.user() : null;
+  if (!backend.configured) w.textContent = '';
+  else w.innerHTML = u ? `👤 <b></b>님으로 플레이 중 · 랭킹에 기록돼요` : '로그인하지 않았어요 · <a href="../../index.html?login=1&next=games/pig/index.html">로그인하면 랭킹에 기록돼요</a>';
+  if (u) w.querySelector('b').textContent = u.nickname;
+}
+showWho();
+
+$('start').onclick = () => { initAudio(); level = 1; runScore = 0; startLevel(); };
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { startLevel(); };
 $('mute').onclick = e => {
@@ -248,7 +283,6 @@ $('mute').onclick = e => {
   e.currentTarget.textContent = muted ? '🔇' : '🔊';
   if (muted) setSprayVolume(0);
 };
-$('best').textContent = bestLevel > 1 ? `최고 기록: ${bestLevel - 1}마리 씻김` : '';
 
 // ---------- 갱신 ----------
 function nozzle() { return { x: W / 2, y: H - 64 }; }
@@ -404,8 +438,8 @@ function drawHUD() {
   ctx.fillStyle = '#4a3a30'; ctx.font = '700 17px system-ui,sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`Lv.${level}`, 28, 32);
   ctx.font = '600 13px system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
-  ctx.fillText(`${levelTime.toFixed(0)}초`, 28, 52);
-  const bx = 92, bw = W - 92 - 28, by = 30, bh = 18;
+  ctx.fillText(`${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, 28, 52);
+  const bx = 150, bw = W - 150 - 28, by = 30, bh = 18;
   ctx.fillStyle = '#eee3d8'; roundRect(bx, by, bw, bh, 9); ctx.fill();
   const pct = state === 'clear' ? 1 : cleanPct;
   if (pct > 0.01) { ctx.fillStyle = '#ff8fb0'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
@@ -451,8 +485,8 @@ makeMud();
 requestAnimationFrame(loop);
 
 // 개발/테스트용 훅
-window.__game = { get state() { return state; }, get cleanPct() { return cleanPct; }, get level() { return level; }, pig, startLevel };
+window.__game = { get runScore() { return runScore; }, get state() { return state; }, get cleanPct() { return cleanPct; }, get level() { return level; }, pig, startLevel };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('../../sw.js').catch(() => {});
 }

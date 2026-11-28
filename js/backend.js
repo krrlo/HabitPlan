@@ -1,0 +1,127 @@
+// Supabase를 라이브러리 없이 REST로 직접 호출하는 작은 클라이언트.
+// 로그인(이메일+비밀번호), 점수 저장, 랭킹 조회를 담당한다.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+const URL_BASE = (SUPABASE_URL || '').replace(/\/+$/, '');
+export const configured = Boolean(URL_BASE && SUPABASE_ANON_KEY);
+
+const KEY = 'gp-session-v1';
+const listeners = new Set();
+
+function readSession() {
+  try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+}
+function writeSession(s) {
+  try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {}
+  listeners.forEach(fn => { try { fn(user()); } catch {} });
+}
+export const onAuthChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+
+const MESSAGES = [
+  [/invalid login credentials/i, '이메일 또는 비밀번호가 맞지 않아요.'],
+  [/already registered|already been registered/i, '이미 가입된 이메일이에요. 로그인해주세요.'],
+  [/at least 6 characters|password should be/i, '비밀번호는 6자 이상이어야 해요.'],
+  [/email not confirmed/i, '메일 인증이 아직 안 됐어요. 받은 편지함의 확인 메일을 눌러주세요.'],
+  [/valid email|invalid format|email address .* is invalid/i, '이메일 형식을 확인해주세요.'],
+  [/rate limit|too many/i, '요청이 너무 많아요. 잠시 후 다시 시도해주세요.'],
+];
+function friendly(err) {
+  const raw = (err && (err.error_description || err.msg || err.message || err.error)) || '';
+  for (const [re, ko] of MESSAGES) if (re.test(raw)) return ko;
+  return raw ? `오류: ${raw}` : '알 수 없는 오류가 났어요.';
+}
+
+async function call(path, { method = 'GET', body, token, headers = {} } = {}) {
+  if (!configured) throw new Error('서버 설정이 아직 안 됐어요.');
+  let res;
+  try {
+    res = await fetch(URL_BASE + path, {
+      method,
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error('인터넷 연결을 확인해주세요.');
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
+  if (!res.ok) throw new Error(friendly(data));
+  return data;
+}
+
+function toSession(d) {
+  const expiresAt = d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600);
+  return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: expiresAt, user: d.user };
+}
+
+export function user() {
+  const s = readSession();
+  if (!s || !s.user) return null;
+  const meta = s.user.user_metadata || {};
+  return { id: s.user.id, email: s.user.email, nickname: meta.nickname || (s.user.email || '').split('@')[0] };
+}
+
+async function freshToken() {
+  const s = readSession();
+  if (!s) return null;
+  if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+  try {
+    const d = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
+    const ns = toSession(d);
+    writeSession(ns);
+    return ns.access_token;
+  } catch {
+    writeSession(null);
+    return null;
+  }
+}
+
+export async function signUp(email, password, nickname) {
+  const d = await call('/auth/v1/signup', { method: 'POST', body: { email, password, data: { nickname } } });
+  if (d && d.access_token) { writeSession(toSession(d)); return { needsConfirm: false }; }
+  return { needsConfirm: true };   // 메일 인증이 켜져 있으면 세션 없이 사용자만 돌아온다
+}
+
+export async function signIn(email, password) {
+  const d = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+  writeSession(toSession(d));
+}
+
+export function signOut() {
+  const s = readSession();
+  writeSession(null);
+  if (s && configured) {   // 서버 쪽 세션도 정리 (실패해도 상관없음)
+    call('/auth/v1/logout', { method: 'POST', token: s.access_token }).catch(() => {});
+  }
+}
+
+// 점수 저장 (로그인 필요). 같은 사용자의 최고점만 랭킹에 보인다.
+export async function submitScore(game, score) {
+  const u = user();
+  if (!u) throw new Error('로그인이 필요해요.');
+  const token = await freshToken();
+  if (!token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
+  await call('/rest/v1/scores', {
+    method: 'POST', token,
+    headers: { Prefer: 'return=minimal' },
+    body: { game, score: Math.max(0, Math.round(score)), nickname: u.nickname.slice(0, 20) },
+  });
+}
+
+export async function leaderboard(game, limit = 20) {
+  const q = `/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&select=user_id,nickname,score&order=score.desc&limit=${limit}`;
+  return (await call(q)) || [];
+}
+
+export async function myBest(game) {
+  const u = user();
+  if (!u) return null;
+  const rows = await call(`/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&user_id=eq.${u.id}&select=score&limit=1`);
+  return rows && rows[0] ? rows[0].score : null;
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>꿀꿀 목욕탕</title>
+<meta name="theme-color" content="#bfe9ff">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<canvas id="game" aria-label="돼지 씻기기 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html">← 목록</a>
+<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🐷</div>
+    <h1>꿀꿀 목욕탕</h1>
+    <p>진흙을 뒤집어쓴 돼지를<br>물총으로 깨끗이 씻겨주세요!</p>
+    <ul>
+      <li>화면을 <b>누른 채 문지르면</b> 물이 나가요</li>
+      <li>물통이 비면 잠깐 쉬어야 해요</li>
+      <li>돼지는 점점 더 빨리 움직여요</li>
+    </ul>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🛁</div>
+    <h2>반짝반짝 깨끗해졌어요!</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <button id="next" type="button" class="btn">다음 돼지 🐖</button>
+    <button id="retry" type="button" class="btn ghost">다시 하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=8"></script>
+</body>
+</html>

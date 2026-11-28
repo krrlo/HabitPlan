@@ -16,3 +16,13 @@ ul{list-style:none;margin:0 0 16px;padding:12px 14px;background:#fff4f7;border-r
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0678d}
 .btn.ghost{background:#f1ece6;color:var(--ink);box-shadow:0 4px 0 #ded5cb}
 .best{margin-top:10px;font-size:.85rem;color:#9a8a80;min-height:1em}
+
+.back{position:fixed;left:12px;top:calc(76px + env(safe-area-inset-top));z-index:3;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-weight:700;font-size:.8rem;padding:7px 12px;border-radius:999px}
+.btn.link{text-align:center;text-decoration:none}
+.scorebox{font-size:1.5rem;font-weight:900;color:#e0678d;margin:6px 0 2px}
+.scorebox small{display:block;font-size:.8rem;font-weight:600;color:#9a8a80}
+.rec{min-height:1.3em;font-size:.85rem;color:#7a6a60;margin:2px 0 4px}
+.rec.ok{color:#2f8f55;font-weight:700}
+.rec.bad{color:#d23b3b}
+.rec a,.who a{color:#e0678d;font-weight:700}
+.who{font-size:.82rem;color:#7a6a60;margin:0 0 10px}

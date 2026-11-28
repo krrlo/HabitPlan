@@ -1,5 +1,10 @@
-const CACHE = 'pig-wash-v7';
-const FILES = ['./', './index.html', './style.css', './game.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'game-hub-v8';
+const FILES = [
+  './', './index.html', './hub.css', './hub.js', './manifest.webmanifest',
+  './js/config.js', './js/backend.js', './js/games.js',
+  './games/pig/index.html', './games/pig/style.css', './games/pig/game.js',
+  './icons/icon-192.png', './icons/icon-512.png',
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -9,14 +14,15 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+// 우리 사이트 파일만 다룬다. Supabase 같은 외부 요청(로그인, 점수)은 캐시하지 않고 그대로 통과.
 // 네트워크 우선, 실패하면 캐시 (수정 내용이 바로 반영되고 오프라인에서도 열림)
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }).then(r => {
-      const copy = r.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
+    fetch(req, { cache: 'no-cache' }).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return r;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(req))
   );
 });
