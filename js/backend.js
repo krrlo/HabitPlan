@@ -150,6 +150,12 @@ export async function deleteAccount() {
   writeSession(null);
 }
 
+// 구글 로그인 버튼(Google Identity Services)에서 받은 토큰으로 로그인. 구글 창에 우리 사이트 주소가 보인다.
+export async function signInWithIdToken(provider, idToken, nonce) {
+  const d = await call('/auth/v1/token?grant_type=id_token', { method: 'POST', body: { provider, id_token: idToken, nonce } });
+  writeSession(toSession(d));
+}
+
 export function signOut() {
   const s = readSession();
   writeSession(null);

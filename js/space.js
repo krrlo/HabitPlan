@@ -20,14 +20,16 @@ function makeStars() {
 }
 makeStars();
 
-let shoot = null, nextShoot = 3;
-export function drawSpace(ctx, W, H, t, dt = 0.016) {
+const shoots = [];
+let shootClock = 1.5;
+export function drawSpace(ctx, W, H, t, dt = 0.016, { shootEvery = 2.2 } = {}) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, C.void); g.addColorStop(1, C.deep);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  // 은하수 빛(아주 은은하게)
-  for (const [x, y, r, c] of [[0.15, 0.3, 0.5, 'rgba(255,79,216,.10)'], [0.85, 0.65, 0.55, 'rgba(94,242,255,.08)']]) {
-    const rg = ctx.createRadialGradient(W * x, H * y, 0, W * x, H * y, Math.max(W, H) * r);
+  // 은하수 빛(천천히 일렁임)
+  for (const [x, y, r, c, ph] of [[0.15, 0.3, 0.5, 'rgba(255,79,216,.11)', 0], [0.85, 0.65, 0.55, 'rgba(94,242,255,.09)', 2], [0.5, 0.95, 0.45, 'rgba(125,255,138,.05)', 4]]) {
+    const cx = W * (x + Math.sin(t * 0.07 + ph) * 0.05), cy = H * (y + Math.cos(t * 0.05 + ph) * 0.04);
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * r);
     rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   }
@@ -36,24 +38,131 @@ export function drawSpace(ctx, W, H, t, dt = 0.016) {
     const a = s.s === 1 ? 0.35 + 0.35 * Math.sin(t * s.sp + s.ph) : 0.7 + 0.3 * Math.sin(t * s.sp + s.ph);
     ctx.globalAlpha = Math.max(0.1, a);
     ctx.fillStyle = s.c;
-    const x = Math.round(s.x * W / u) * u, y = Math.round(s.y * H / u) * u, z = s.s * u;
-    if (s.s === 3) {   // 큰 별은 십자 모양
-      ctx.fillRect(x - u, y, u * 3, u); ctx.fillRect(x, y - u, u, u * 3);
-    } else ctx.fillRect(x, y, z, z);
+    // 별이 아주 천천히 흘러간다 (가까운 별일수록 빠르게)
+    const yy = ((s.y + t * 0.004 * s.s) % 1 + 1) % 1;
+    const x = Math.round(s.x * W / u) * u, y = Math.round(yy * H / u) * u, z = s.s * u;
+    if (s.s === 3) { ctx.fillRect(x - u, y, u * 3, u); ctx.fillRect(x, y - u, u, u * 3); }
+    else ctx.fillRect(x, y, z, z);
   }
   ctx.globalAlpha = 1;
-  // 별똥별
-  nextShoot -= dt;
-  if (!shoot && nextShoot <= 0) { shoot = { x: Math.random() * W * 0.7, y: Math.random() * H * 0.3, life: 0.8 }; nextShoot = 4 + Math.random() * 5; }
-  if (shoot) {
-    shoot.life -= dt; shoot.x += 520 * dt; shoot.y += 260 * dt;
-    if (shoot.life <= 0) shoot = null;
-    else for (let i = 0; i < 10; i++) {
-      ctx.globalAlpha = (1 - i / 10) * Math.min(1, shoot.life * 2);
-      ctx.fillStyle = i < 2 ? '#fff' : C.cyan;
-      ctx.fillRect(Math.round(shoot.x - i * 8), Math.round(shoot.y - i * 4), 4, 4);
+  // 별똥별 (여러 개가 쏟아진다)
+  shootClock -= dt;
+  if (shootClock <= 0) {
+    const big = Math.random() < 0.3;
+    shoots.push({ x: Math.random() * W * 1.1 - W * 0.2, y: Math.random() * H * 0.45 - 20, vx: 380 + Math.random() * 320, vy: 180 + Math.random() * 160,
+      life: 0.9 + Math.random() * 0.6, max: 1.5, sz: big ? 6 : 4, c: [C.cyan, C.mag, C.yel, '#fff'][(Math.random() * 4) | 0] });
+    shootClock = shootEvery * (0.4 + Math.random() * 1.2);
+  }
+  for (let i = shoots.length - 1; i >= 0; i--) {
+    const s = shoots[i];
+    s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.life <= 0) { shoots.splice(i, 1); continue; }
+    const k = Math.atan2(s.vy, s.vx), dx = Math.cos(k) * s.sz * 2, dy = Math.sin(k) * s.sz * 2;
+    for (let j = 0; j < 12; j++) {
+      ctx.globalAlpha = (1 - j / 12) * Math.min(1, s.life * 2);
+      ctx.fillStyle = j < 2 ? '#fff' : s.c;
+      const q = j < 3 ? s.sz : Math.max(2, s.sz - 2);
+      ctx.fillRect(Math.round(s.x - j * dx), Math.round(s.y - j * dy), q, q);
     }
-    ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- 도트 스프라이트: 작은 칸에 그린 뒤 확대 ----------
+function sprite(map, pal) {
+  const h = map.length, w = map[0].length;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const ch = map[j][i];
+    if (ch !== '.' && pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(i, j, 1, 1); }
+  }
+  return c;
+}
+export function blit(ctx, img, x, y, scale) {
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, Math.round(x - img.width * scale / 2), Math.round(y - img.height * scale / 2), img.width * scale, img.height * scale);
+  ctx.imageSmoothingEnabled = prev;
+}
+// 이모지를 작게 그려서 도트처럼 확대
+const emojiCache = new Map();
+export function emojiSprite(e, px = 16) {
+  const key = e + px;
+  if (emojiCache.has(key)) return emojiCache.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = px + 2;
+  const x = c.getContext('2d');
+  x.font = `${px}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(e, (px + 2) / 2, (px + 2) / 2 + 1);
+  // 반투명 가장자리를 없애서 또렷한 도트로
+  const d = x.getImageData(0, 0, c.width, c.height);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+  x.putImageData(d, 0, 0);
+  emojiCache.set(key, c);
+  return c;
+}
+export function drawEmoji(ctx, e, x, y, size, px = 16) {
+  const sp = emojiSprite(e, px);
+  blit(ctx, sp, x, y, size / sp.width);
+}
+
+// ---------- UFO / 로켓이 가끔 지나간다 ----------
+const UFO = sprite([
+  '.....cccc.....',
+  '....cwwwwc....',
+  '...cwwwwwwc...',
+  '.mmmmmmmmmmmm.',
+  'mmymmymmymmymm',
+  '.mmmmmmmmmmmm.',
+  '...cc....cc...',
+], { c: C.cyan, w: '#d8fbff', m: C.mag, y: C.yel });
+const ROCKET = sprite([
+  '...w...',
+  '..www..',
+  '..wcw..',
+  '.wwwww.',
+  '.wwwww.',
+  'mwwwwwm',
+  'm.r.r.m',
+  '..ror..',
+  '...o...',
+], { w: '#eae6ff', c: C.cyan, m: C.mag, r: '#ff5c7a', o: C.yel });
+const flyers = [];
+let flyClock = 3;
+export function drawFlyers(ctx, W, H, t, dt = 0.016, every = 9) {
+  flyClock -= dt;
+  if (flyClock <= 0) {
+    const rocket = Math.random() < 0.45, dir = Math.random() < 0.5 ? 1 : -1;
+    flyers.push(rocket
+      ? { k: 'r', x: W * (0.1 + Math.random() * 0.8), y: H + 40, vx: (Math.random() - .5) * 40, vy: -120 - Math.random() * 60 }
+      : { k: 'u', x: dir > 0 ? -60 : W + 60, y: H * (0.1 + Math.random() * 0.35), vx: dir * (70 + Math.random() * 50), vy: 0, ph: Math.random() * 6 });
+    flyClock = every * (0.6 + Math.random() * 0.8);
+  }
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i];
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    if (f.x < -100 || f.x > W + 100 || f.y < -100) { flyers.splice(i, 1); continue; }
+    if (f.k === 'u') {
+      const y = f.y + Math.sin(t * 3 + f.ph) * 10;
+      blit(ctx, UFO, f.x, y, 4);
+      if (Math.sin(t * 2 + f.ph) > 0.6) {          // 빔
+        ctx.fillStyle = 'rgba(94,242,255,.18)';
+        ctx.beginPath(); ctx.moveTo(f.x - 10, y + 14); ctx.lineTo(f.x + 10, y + 14); ctx.lineTo(f.x + 34, y + 110); ctx.lineTo(f.x - 34, y + 110); ctx.fill();
+      }
+    } else {
+      blit(ctx, ROCKET, f.x, f.y, 4);
+      ctx.fillStyle = Math.random() < 0.5 ? C.yel : '#ff8a5c';
+      ctx.fillRect(Math.round(f.x - 4 + (Math.random() - .5) * 6), Math.round(f.y + 22 + Math.random() * 10), 8, 8);
+    }
+  }
+}
+
+// 궤도를 도는 행성들 (배경용)
+export function drawOrbiters(ctx, W, H, t, list) {
+  for (const p of list) {
+    const x = W * p.x + Math.cos(t * p.sp + p.ph) * p.ax;
+    const y = H * p.y + Math.sin(t * p.sp + p.ph) * p.ay;
+    drawPlanet(ctx, x, y, p.r, p);
   }
 }
 
@@ -144,4 +253,18 @@ export function drawTip(ctx, W, y, text) {
   pxBox(ctx, W / 2 - w / 2, y - 20, w, 40, C.panel, C.mag, 3);
   ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, W / 2, y + 1);
+}
+
+// 글자 이모지를 도트 이미지로 바꿔 넣기 (시작/결과 카드의 큰 그림)
+export function setPixelEmoji(el, e, size = 72) {
+  if (!el) return;
+  try {
+    const img = document.createElement('img');
+    img.src = emojiSprite(e, 16).toDataURL(); img.alt = e;
+    img.style.cssText = `width:${size}px;height:${size}px;image-rendering:pixelated`;
+    el.textContent = ''; el.append(img);
+  } catch { el.textContent = e; }
+}
+export function pixelizeBigs() {
+  for (const el of document.querySelectorAll('.big')) setPixelEmoji(el, el.textContent.trim());
 }

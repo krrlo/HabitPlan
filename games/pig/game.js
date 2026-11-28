@@ -1,6 +1,6 @@
 // 꿀꿀 목욕탕: 흙 묻은 돼지를 물총으로 씻겨주는 게임
 import * as backend from '../../js/backend.js';
-import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBar } from '../../js/space.js';
+import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBar, drawOrbiters, drawFlyers, drawEmoji, setPixelEmoji, pixelizeBigs } from '../../js/space.js';
 
 const GAME_ID = 'pig';
 
@@ -15,6 +15,11 @@ const mctx = mud.getContext('2d');
 const mask = document.createElement('canvas');     // 돼지 몸 모양(흙을 몸 안에만 남기는 용도)
 mask.width = mask.height = SPACE;
 { const c = mask.getContext('2d'); c.fillStyle = '#000'; silhouette(c); }
+const LOW = SPACE / 4;                               // 도트 해상도
+const low = document.createElement('canvas'); low.width = low.height = LOW;
+const lctx = low.getContext('2d', { willReadFrequently: true });
+const maskLow = document.createElement('canvas'); maskLow.width = maskLow.height = LOW;
+{ const c = maskLow.getContext('2d'); c.fillStyle = '#120a2a'; c.scale(LOW / SPACE, LOW / SPACE); silhouette(c); }
 const probe = document.createElement('canvas');   // 남은 흙 비율을 재는 작은 캔버스
 probe.width = probe.height = 80;
 const pctx = probe.getContext('2d', { willReadFrequently: true });
@@ -31,6 +36,8 @@ let pig = { x: 0, y: 0, bob: 0, tilt: 0, happy: 0, jump: 0, rot: 0, sx: 1, sy: 1
 const particles = [];
 // 돌발 행동(구르기, 투명 변신, 흙 뿌리기, 돌진), 화면에 튄 흙, 보너스 스펀지
 let ev = null, evTimer = 5, lastEv = '', shake = 0, levelBonus = 0, itemTimer = 10, item = null;
+let fever = 0, mudFlash = 0, frameDt = 0.016;
+const timeLimit = () => Math.round(50 - Math.min(level - 1, 10) * 1.6);   // 레벨마다 제한 시간이 줄어든다
 const splats = [];
 const PINKS = ['#ffb6c1', '#ffc4d0', '#f9a8c0', '#ffcdb8'];
 
@@ -45,7 +52,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
-const pigScale = () => Math.min(W * 0.8, H * 0.48) / SPACE;
+const pigScale = () => Math.min(W * 0.8, H * 0.48) / SPACE * (state === 'intro' ? 1 : Math.max(0.62, 1 - (level - 1) * 0.045));
 
 // ---------- 돼지 모양 ----------
 function silhouette(c) {
@@ -116,7 +123,7 @@ function drawFace(c, happy, spraying) {
 function makeMud() {
   mctx.globalCompositeOperation = 'source-over';
   mctx.clearRect(0, 0, SPACE, SPACE);
-  const blobs = Math.min(7 + level * 2, 20);
+  const blobs = Math.min(8 + level * 3, 32);
   const cols = ['#6b4423', '#7d5230', '#5a3a1c', '#8a5d36'];
   for (let i = 0; i < blobs; i++) {
     const cx = 70 + Math.random() * 260, cy = 90 + Math.random() * 250;
@@ -153,7 +160,7 @@ function measureMud() {
 function erase(lx, ly) {
   mctx.save();
   mctx.globalCompositeOperation = 'destination-out';
-  const r = 34;
+  const r = fever > 0 ? 58 : 34;
   const g = mctx.createRadialGradient(lx, ly, 2, lx, ly, r);
   g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.7, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   mctx.fillStyle = g;
@@ -233,7 +240,8 @@ function startLevel() {
   pig.happy = 0; pig.jump = 0;
   particles.length = 0;
   resetFx();
-  evTimer = 4 + Math.random() * 2; itemTimer = 9 + Math.random() * 6; levelBonus = 0;
+  evTimer = Math.max(1.5, 4 - level * 0.25) + Math.random() * 1.5; itemTimer = 6 + Math.random() * 5; levelBonus = 0; fever = 0;
+  $('next').hidden = false;
   makeMud();
   $('intro').hidden = true; $('clear').hidden = true;
 }
@@ -250,6 +258,9 @@ function finishLevel() {
   }
   const par = 24 + level * 5;
   const stars = levelTime <= par ? 3 : levelTime <= par + 15 ? 2 : 1;
+  $('clear').querySelector('h2').textContent = '반짝반짝 깨끗해졌어요!';
+  setPixelEmoji($('clear').querySelector('.big'), '🛁');
+  over = false;
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 깨끗해졌어요!`;
   const gain = 500 + level * 200 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + levelBonus;
@@ -262,6 +273,22 @@ function finishLevel() {
   }
   setTimeout(() => { if (state === 'clear') $('clear').hidden = false; }, 900);
 }
+
+function gameOver() {
+  state = 'clear';
+  pointer.down = false; setSprayVolume(0);
+  resetFx(); fever = 0;
+  $('clear').querySelector('h2').textContent = 'TIME OVER';
+  setPixelEmoji($('clear').querySelector('.big'), '⏰');
+  $('stars').textContent = '';
+  $('clear-msg').textContent = `Lv.${level}에서 시간이 다 됐어요. 돼지가 이겼어요 😏`;
+  $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
+  $('next').hidden = true;
+  over = true;
+  if (runScore > 0) recordScore(); else $('rec').textContent = '';
+  setTimeout(() => { $('clear').hidden = false; }, 500);
+}
+let over = false;
 
 async function recordScore() {
   const rec = $('rec');
@@ -290,10 +317,11 @@ function showWho() {
   if (u) w.querySelector('b').textContent = u.nickname;
 }
 showWho();
+pixelizeBigs();
 
 $('start').onclick = () => { initAudio(); level = 1; runScore = 0; startLevel(); };
 $('next').onclick = () => { level++; startLevel(); };
-$('retry').onclick = () => { startLevel(); };
+$('retry').onclick = () => { if (over) { level = 1; runScore = 0; over = false; } startLevel(); };
 $('mute').onclick = e => {
   muted = !muted;
   e.currentTarget.textContent = muted ? '🔇' : '🔊';
@@ -356,34 +384,40 @@ function sparkle(x, y, n, e = '✨') {
 }
 
 const EV_DUR = { roll: 1.0, vanish: 2.2, mud: 1.1, dash: 1.0 };
+const evDur = type => EV_DUR[type] * (type === 'vanish' || type === 'dash' ? 1 + Math.min(level, 10) * 0.08 : 1);
 function startEvent(type) {
-  ev = { type, t: 0, dur: EV_DUR[type], dir: Math.random() < 0.5 ? 1 : -1, threw: false, puff: false };
+  ev = { type, t: 0, dur: evDur(type), dir: Math.random() < 0.5 ? 1 : -1, threw: false, puff: false };
   lastEv = type;
 }
 function endEvent() {
   const type = ev && ev.type;
   ev = null; pig.rot = 0; pig.alpha = 1; pig.sx = pig.sy = 1; pig.speed = 1; pig.wide = 1;
-  evTimer = Math.max(2.5, 5 + Math.random() * 4 - level * 0.3);
+  evTimer = Math.max(1.2, 4.5 + Math.random() * 3 - level * 0.45);
   if (type === 'vanish') { sparkle(pig.x, pig.y, 14); popText('짜잔!', pig.x, pig.y - pigScale() * 120, '#fff6a0'); }
+}
+
+function splatScreen(n, cx, cy) {
+  for (let i = 0; i < n; i++) {
+    const r = Math.min(120, W * (0.12 + Math.random() * 0.14));
+    const bits = [];
+    for (let k = 0; k < 6; k++) bits.push({ a: Math.random() * Math.PI * 2, d: r * (0.7 + Math.random() * 0.5), r: r * (0.25 + Math.random() * 0.3) });
+    // 화면을 격자로 나눠 골고루 덮는다
+    const gx = (i % 4 + Math.random()) / 4, gy = (Math.floor(i / 4) % 6 + Math.random()) / 6;
+    splats.push({ x: W * gx, y: H * (0.04 + gy * 0.92), r, hp: 1, born: t + Math.hypot(W * gx - cx, H * gy - cy) / 2200, bits });
+  }
+  if (splats.length > 40) splats.splice(0, splats.length - 40);
 }
 
 function throwMud() {
   const s = pigScale();
-  thud(); shake = 14;
-  for (let i = 0; i < 16; i++) {
-    particles.push({ type: 'chunk', x: pig.x, y: pig.y - s * 30, vx: (Math.random() - .5) * 1000, vy: (Math.random() - .7) * 800,
-      life: 0.6 + Math.random() * 0.3, r: 6 + Math.random() * 8, grow: 90 });
+  thud(); shake = 22; mudFlash = 0.35;
+  for (let i = 0; i < 40; i++) {
+    particles.push({ type: 'chunk', x: pig.x, y: pig.y - s * 30, vx: (Math.random() - .5) * 1600, vy: (Math.random() - .65) * 1300,
+      life: 0.5 + Math.random() * 0.4, r: 8 + Math.random() * 12, grow: 160 });
   }
-  const n = 4 + ((Math.random() * 3) | 0) + (level > 4 ? 1 : 0);
-  for (let i = 0; i < n; i++) {
-    const r = Math.min(70, W * (0.08 + Math.random() * 0.07));
-    const bits = [];
-    for (let k = 0; k < 5; k++) bits.push({ a: Math.random() * Math.PI * 2, d: r * (0.7 + Math.random() * 0.5), r: r * (0.25 + Math.random() * 0.25) });
-    splats.push({ x: W * (0.12 + Math.random() * 0.76), y: H * (0.18 + Math.random() * 0.5), r, hp: 1, born: t, bits });
-  }
-  if (splats.length > 14) splats.splice(0, splats.length - 14);
-  addMudOnPig(3);
-  popText('퉤!', pig.x, pig.y - s * 150, '#8a5d36', 38);
+  splatScreen(Math.min(14 + level * 2, 28), pig.x, pig.y);
+  addMudOnPig(3 + Math.floor(level / 2));
+  popText('퉤퉤퉤!', pig.x, pig.y - s * 150, '#c98a4a', 40);
 }
 
 function updateEvents(dt) {
@@ -422,17 +456,36 @@ function updateEvents(dt) {
   if (ev.t >= ev.dur) endEvent();
 }
 
-function spawnItem() {
+const ITEM_EMOJI = { sponge: '🧽', bomb: '💣', star: '⭐' };
+function spawnItem(kind) {
   const dir = Math.random() < 0.5 ? 1 : -1;
-  item = { x: dir > 0 ? -40 : W + 40, vx: dir * W * 0.28, baseY: Math.max(110, H * 0.2) + Math.random() * H * 0.1, y: 0 };
+  const r = Math.random();
+  kind = kind || (level >= 2 && r < 0.35 ? 'bomb' : r < 0.55 ? 'star' : 'sponge');
+  item = { kind, x: dir > 0 ? -40 : W + 40, vx: dir * W * (0.24 + Math.min(level, 10) * 0.02), baseY: Math.max(110, H * 0.2) + Math.random() * H * 0.12, y: 0 };
+}
+function hitItem() {
+  const { kind, x, y } = item;
+  if (kind === 'sponge') {
+    water = 100; levelBonus += 150;
+    popText('+150 물 가득!', x, y, C.cyan, 24); sparkle(x, y, 10, '🫧');
+  } else if (kind === 'star') {
+    fever = 5; water = 100; levelBonus += 200;
+    popText('FEVER!', x, y, C.yel, 34); sparkle(x, y, 16, '⭐');
+  } else {                                            // 폭탄을 맞히면 흙이 터진다
+    thud(); shake = 18; mudFlash = 0.3;
+    splatScreen(10, x, y); addMudOnPig(2);
+    popText('펑! 흙폭탄', x, y, '#ff8a5c', 28);
+  }
+  item = null; itemTimer = 7 + Math.random() * 6;
 }
 
 function update(dt) {
   t += dt;
   const s = pigScale();
   // 돼지 움직임
-  const lvlSpeed = state === 'intro' ? 0.6 : 0.8 + Math.min(level, 10) * 0.18;
-  const swing = state === 'play' ? W * 0.11 : W * 0.05;
+  frameDt = dt;
+  const lvlSpeed = state === 'intro' ? 0.6 : 0.8 + Math.min(level, 12) * 0.22;
+  const swing = state === 'play' ? W * (0.11 + Math.min(level, 10) * 0.012) : W * 0.05;
   pig.phase += dt * lvlSpeed * pig.speed;
   const sw = swing * pig.wide;
   const targetX = W / 2 + Math.sin(pig.phase) * sw + Math.sin(pig.phase * 2.3) * sw * 0.35;
@@ -446,29 +499,29 @@ function update(dt) {
   const spraying = state === 'play' && pointer.down && water > 0;
   pig.tilt = spraying ? Math.sin(t * 28) * 0.025 : Math.sin(t * 2) * 0.01;
 
-  shake = Math.max(0, shake - dt * 30);
+  shake = Math.max(0, shake - dt * 30); mudFlash = Math.max(0, mudFlash - dt);
   if (state === 'play') {
     levelTime += dt;
+    if (fever > 0) { fever -= dt; water = 100; }
+    if (levelTime >= timeLimit()) { gameOver(); return; }
     updateEvents(dt);
     for (let i = splats.length - 1; i >= 0; i--) {          // 화면에 튄 흙은 물을 쏘면 지워진다
       const sp = splats[i];
+      sp.hp -= dt * 0.08;                                    // 가만 둬도 아주 천천히 흘러내린다
+      if (sp.hp <= 0) { splats.splice(i, 1); continue; }
       if (spraying && Math.hypot(pointer.x - sp.x, pointer.y - sp.y) < sp.r * 1.1 + 16) {
-        sp.hp -= dt * 3.5;
+        sp.hp -= dt * (fever > 0 ? 9 : 4.5);
         if (sp.hp <= 0) { splats.splice(i, 1); continue; }
       }
     }
     if (!item) { itemTimer -= dt; if (itemTimer <= 0) spawnItem(); }
     else {
       item.x += item.vx * dt; item.y = item.baseY + Math.sin(t * 3) * 14;
-      if (item.x < -60 || item.x > W + 60) { item = null; itemTimer = 10 + Math.random() * 8; }
-      else if (spraying && Math.hypot(pointer.x - item.x, pointer.y - item.y) < 48) {
-        water = 100; levelBonus += 150;
-        popText('+150 💧 가득!', item.x, item.y, '#fff', 26); sparkle(item.x, item.y, 10, '🫧');
-        item = null; itemTimer = 14 + Math.random() * 8;
-      }
+      if (item.x < -60 || item.x > W + 60) { item = null; itemTimer = 6 + Math.random() * 6; }
+      else if (spraying && Math.hypot(pointer.x - item.x, pointer.y - item.y) < 48) hitItem();
     }
     if (spraying) {
-      water = Math.max(0, water - 16 * dt);
+      water = Math.max(0, water - (16 + Math.min(level, 10) * 1.6) * dt);
       spawnSpray(dt);
       setSprayVolume(0.22);
       const dx = pointer.x - pig.x, dy = pointer.y - (pig.y + pig.bob - pig.jump), a = -(pig.tilt + pig.rot);
@@ -476,7 +529,7 @@ function update(dt) {
       const ly = (dx * Math.sin(a) + dy * Math.cos(a)) / (s * pig.sy) + SPACE / 2;
       if (lx > -40 && lx < SPACE + 40 && ly > -40 && ly < SPACE + 40) erase(lx, ly);
     } else {
-      water = Math.min(100, water + (pointer.down ? 8 : 20) * dt);
+      water = Math.min(100, water + (pointer.down ? 8 : 20 - Math.min(level, 10) * 0.8) * dt);
       setSprayVolume(0);
     }
     probeTimer -= dt;
@@ -501,10 +554,15 @@ function update(dt) {
 }
 
 // ---------- 그리기 ----------
+const PIG_PLANETS = [
+  { x: 0.84, y: 0.15, r: 46, ax: 12, ay: 10, sp: 0.3, ph: 0, body: '#ff8a5c', shade: '#b8406a', ring: C.cyan },
+  { x: 0.13, y: 0.2, r: 14, ax: 26, ay: 14, sp: 0.55, ph: 1.5, body: '#5ef2ff', shade: '#2a7fb8', ring: null },
+  { x: 0.5, y: 0.08, r: 8, ax: 60, ay: 6, sp: 0.4, ph: 3, body: '#ffe14d', shade: '#c08a1a', ring: null },
+];
 function drawBackground() {
-  drawSpace(ctx, W, H, t);
-  drawPlanet(ctx, W * 0.84, H * 0.15, 46, { body: '#ff8a5c', shade: '#b8406a', ring: C.cyan });
-  drawPlanet(ctx, W * 0.13, H * 0.2, 14, { body: '#5ef2ff', shade: '#2a7fb8', ring: null });
+  drawSpace(ctx, W, H, t, frameDt, { shootEvery: Math.max(0.6, 1.6 - level * 0.08) });
+  drawOrbiters(ctx, W, H, t, PIG_PLANETS);
+  drawFlyers(ctx, W, H, t, frameDt, 8);
   // 달 표면 (픽셀 지평선 + 분화구)
   const gy = Math.round(H * 0.56), u = 8;
   ctx.fillStyle = '#2b2066'; ctx.fillRect(0, gy, W, H - gy);
@@ -531,11 +589,26 @@ function drawPig() {
   ctx.translate(pig.x, pig.y + pig.bob - pig.jump);
   ctx.rotate(pig.tilt + pig.rot);
   ctx.scale(s * pig.sx, s * pig.sy);
-  ctx.translate(-SPACE / 2, -SPACE / 2);
-  drawPigBase(ctx, color);
-  drawSnout(ctx);
-  ctx.drawImage(mud, 0, 0);
-  drawFace(ctx, pig.happy, state === 'play' && pointer.down && water > 0);
+  // 1/4 크기로 그려서 확대하면 도트 그림이 된다
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.clearRect(0, 0, LOW, LOW);
+  lctx.setTransform(LOW / SPACE, 0, 0, LOW / SPACE, 0, 0);
+  drawPigBase(lctx, color);
+  drawSnout(lctx);
+  lctx.drawImage(mud, 0, 0);
+  drawFace(lctx, pig.happy, state === 'play' && pointer.down && water > 0);
+  // 또렷한 도트 + 검은 외곽선
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  const d = lctx.getImageData(0, 0, LOW, LOW);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 90 ? 255 : 0;
+  lctx.putImageData(d, 0, 0);
+  lctx.globalCompositeOperation = 'destination-over';
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) lctx.drawImage(maskLow, dx, dy);
+  lctx.globalCompositeOperation = 'source-over';
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(low, -SPACE / 2, -SPACE / 2, SPACE, SPACE);
+  ctx.imageSmoothingEnabled = true;
   ctx.restore();
 }
 
@@ -569,7 +642,7 @@ function roundRect(x, y, w, h, r) {
 function drawParticles() {
   for (const p of particles) {
     if (p.type === 'drop') {
-      ctx.fillStyle = 'rgba(94,242,255,.85)';
+      ctx.fillStyle = fever > 0 ? [C.cyan, C.mag, C.yel][(p.r * 10 | 0) % 3] : 'rgba(94,242,255,.85)';
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     } else if (p.type === 'bubble') {
       const a = Math.min(1, p.life);
@@ -580,7 +653,7 @@ function drawParticles() {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     } else if (p.type === 'emoji') {
       ctx.globalAlpha = Math.min(1, p.life * 1.5);
-      ctx.font = `${p.r * 2}px serif`; ctx.textAlign = 'center'; ctx.fillText(p.e, p.x, p.y);
+      drawEmoji(ctx, p.e, p.x, p.y, p.r * 2, 10);
       ctx.globalAlpha = 1;
     } else if (p.type === 'text') {
       ctx.globalAlpha = Math.min(1, p.life * 2);
@@ -590,7 +663,7 @@ function drawParticles() {
       ctx.globalAlpha = 1;
     } else if (p.type === 'heart') {
       ctx.globalAlpha = Math.min(1, p.life);
-      ctx.font = `${p.r * 2}px serif`; ctx.textAlign = 'center'; ctx.fillText('💖', p.x, p.y);
+      drawEmoji(ctx, '💖', p.x, p.y, p.r * 2, 10);
       ctx.globalAlpha = 1;
     }
   }
@@ -598,13 +671,17 @@ function drawParticles() {
 
 function drawItem() {
   if (!item) return;
-  ctx.font = '46px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🧽', item.x, item.y);
+  if (item.kind !== 'sponge') {                    // 좋은 건 노란 빛, 폭탄은 빨간 빛
+    ctx.fillStyle = item.kind === 'star' ? 'rgba(255,225,77,.25)' : 'rgba(255,92,122,.25)';
+    ctx.fillRect(Math.round(item.x - 30), Math.round(item.y - 30), 60, 60);
+  }
+  drawEmoji(ctx, ITEM_EMOJI[item.kind], item.x, item.y, 52, 14);
 }
 
 function drawSplats() {
   for (const sp of splats) {
-    const k = Math.min(1, (t - sp.born) / 0.12) * Math.max(0.15, sp.hp);
+    const k = Math.max(0, Math.min(1, (t - sp.born) / 0.12)) * Math.max(0.15, sp.hp);
+    if (k <= 0) continue;
     ctx.fillStyle = 'rgba(107,68,35,.93)';
     ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * k, 0, Math.PI * 2); ctx.fill();
     for (const b of sp.bits) {
@@ -618,13 +695,15 @@ function drawSplats() {
 function drawHUD() {
   if (state === 'intro') return;
   const pct = state === 'clear' ? 1 : cleanPct;
-  drawTopHUD(ctx, W, { level, sub: `${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, pct, label: `깨끗함 ${Math.round(pct * 100)}%`, color: C.mag });
+  const left = Math.max(0, Math.ceil(timeLimit() - levelTime));
+  drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct, label: fever > 0 ? `FEVER ${Math.ceil(fever)}` : `깨끗함 ${Math.round(pct * 100)}%`, color: fever > 0 ? C.yel : C.mag });
   // 물통 게이지
   const gx = 14, gh = 130, gy = H - 200;
   ctx.fillStyle = C.cyan; ctx.font = `8px ${PX}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText('H2O', gx, gy - 10);
   pxBar(ctx, gx, gy, 28, gh, water / 100, water > 15 ? C.cyan : C.red, true);
-  if (state === 'play' && water <= 0 && pointer.down) drawTip(ctx, W, H - 136, '물이 떨어졌어요! 잠깐 기다려요');
+  if (state === 'play' && left <= 7 && Math.floor(t * 4) % 2) drawTip(ctx, W, H - 136, `서둘러요! ${left}초`);
+  else if (state === 'play' && water <= 0 && pointer.down) drawTip(ctx, W, H - 136, '물이 떨어졌어요! 잠깐 기다려요');
   else if (state === 'play' && levelTime < 5 && !pointer.down) drawTip(ctx, W, H - 136, '화면을 문질러서 물을 쏘세요!');
 }
 
@@ -640,6 +719,11 @@ function render() {
   drawSplats();
   drawGun();
   ctx.restore();
+  if (mudFlash > 0) { ctx.fillStyle = `rgba(90,55,25,${mudFlash * 1.6})`; ctx.fillRect(0, 0, W, H); }
+  if (fever > 0) {
+    ctx.strokeStyle = [C.cyan, C.mag, C.yel][Math.floor(t * 10) % 3]; ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, W - 6, H - 6);
+  }
   drawHUD();
 }
 
@@ -657,7 +741,7 @@ requestAnimationFrame(loop);
 // 개발/테스트용 훅
 window.__game = { get runScore() { return runScore; }, get state() { return state; }, get cleanPct() { return cleanPct; }, get level() { return level; },
   get ev() { return ev; }, get splats() { return splats.length; }, get splatList() { return splats.map(s => ({ x: s.x, y: s.y })); }, get item() { return item; }, pig, startLevel, startEvent,
-  forceItem: spawnItem, setPointer: (x, y) => { pointer.x = x; pointer.y = y; pointer.down = true; } };
+  forceItem: spawnItem, get fever() { return fever; }, get timeLimit() { return timeLimit(); }, setTime: v => { levelTime = v; }, setPointer: (x, y) => { pointer.x = x; pointer.y = y; pointer.down = true; } };
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('../../sw.js').catch(() => {});

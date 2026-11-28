@@ -1,5 +1,7 @@
 import { GAMES } from './js/games.js';
 import * as backend from './js/backend.js';
+import { GOOGLE_CLIENT_ID } from './js/config.js';
+import { drawSpace, drawOrbiters, drawFlyers, emojiSprite, C } from './js/space.js';
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -41,7 +43,11 @@ function renderList() {
   list.textContent = '';
   for (const g of GAMES) {
     const card = el('article', 'game');
-    const thumb = el('div', 'thumb', g.emoji);
+    const thumb = el('div', 'thumb');
+    const pic = document.createElement('img');
+    pic.alt = g.emoji; pic.className = 'pix';
+    try { pic.src = emojiSprite(g.emoji, 16).toDataURL(); } catch { thumb.textContent = g.emoji; }
+    thumb.append(pic);
     thumb.style.background = g.color;
     const info = el('div', 'info');
     info.append(el('h3', '', g.name), el('p', '', g.desc));
@@ -102,6 +108,38 @@ for (const b of document.querySelectorAll('.sbtn')) {
     backend.signInWithProvider(b.dataset.provider, next && /^games\/[\w\-./]*$/.test(next) && !next.includes('..') ? next : null);
   };
 }
+// ---------- 구글 로그인 (구글 공식 버튼: 로그인 창에 Supabase 주소 대신 이 사이트가 보인다) ----------
+const safeNext = () => {
+  const n = new URLSearchParams(location.search).get('next');
+  return n && /^games\/[\w\-./]*$/.test(n) && !n.includes('..') ? n : null;
+};
+async function setupGoogle() {
+  if (!GOOGLE_CLIENT_ID || !backend.configured) return;
+  const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  const hashed = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, '0')).join('');
+  await new Promise((ok, bad) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = bad;
+    document.head.append(sc);
+  });
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID, nonce: hashed, use_fedcm_for_button: true,
+    callback: async res => {
+      try {
+        await backend.signInWithIdToken('google', res.credential, raw);
+        $('auth').hidden = true; toast('로그인했어요');
+        const n = safeNext(); if (n) location.href = n;
+      } catch (err) { $('auth-msg').textContent = err.message; }
+    },
+  });
+  const box = $('gsi');
+  google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'rectangular', text: 'continue_with', locale: 'ko', width: Math.min(360, box.parentElement.clientWidth || 320) });
+  box.hidden = false;
+  document.querySelector('.sbtn.google').hidden = true;
+}
+setupGoogle().catch(() => {});   // 실패하면 기존 방식(리다이렉트) 버튼이 그대로 남는다
+
 // ---------- 내 정보 (닉네임 변경 / 로그아웃 / 회원탈퇴) ----------
 function openMe() {
   const u = backend.user();
@@ -220,6 +258,36 @@ if (oauth && oauth.ok) {
   $('auth-msg').textContent = oauth.error;
 } else if (new URLSearchParams(location.search).get('login') && backend.configured && !backend.user()) {
   openAuth('in');
+}
+
+// ---------- 움직이는 우주 배경 ----------
+{
+  const cv = $('bg'), bx = cv.getContext('2d');
+  let BW = 0, BH = 0, last = performance.now(), tt = 0;
+  const fit = () => {
+    const d = Math.min(window.devicePixelRatio || 1, 1.5);
+    BW = innerWidth; BH = innerHeight;
+    cv.width = Math.round(BW * d); cv.height = Math.round(BH * d);
+    bx.setTransform(d, 0, 0, d, 0, 0);
+  };
+  addEventListener('resize', fit); fit();
+  const planets = [
+    { x: 0.86, y: 0.17, r: 48, ax: 10, ay: 14, sp: 0.35, ph: 0, body: '#ff8a5c', shade: '#b8406a', ring: C.cyan },
+    { x: 0.1, y: 0.55, r: 18, ax: 18, ay: 10, sp: 0.5, ph: 1, body: '#5ef2ff', shade: '#2a7fb8', ring: null },
+    { x: 0.78, y: 0.62, r: 26, ax: 14, ay: 18, sp: 0.28, ph: 2, body: '#7dff8a', shade: '#2f9e6a', ring: C.mag },
+    { x: 0.35, y: 0.9, r: 34, ax: 22, ay: 8, sp: 0.22, ph: 3, body: '#b18cff', shade: '#5b3bb8', ring: C.yel },
+    { x: 0.55, y: 0.36, r: 10, ax: 30, ay: 12, sp: 0.6, ph: 4, body: '#ffe14d', shade: '#c08a1a', ring: null },
+  ];
+  const frame = now => {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now; tt += dt;
+    if (!document.hidden) {
+      drawSpace(bx, BW, BH, tt, dt, { shootEvery: 1.4 });
+      drawOrbiters(bx, BW, BH, tt, planets);
+      drawFlyers(bx, BW, BH, tt, dt, 7);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 if ('serviceWorker' in navigator) {

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=10">
-<link rel="stylesheet" href="../../retro.css?v=5">
+<link rel="stylesheet" href="../../retro.css?v=6">
 </head>
 <body>
 <canvas id="game" aria-label="돼지 씻기기 게임 화면"></canvas>
@@ -24,8 +24,9 @@
     <ul>
       <li>화면을 <b>누른 채 문지르면</b> 물이 나가요</li>
       <li>물통이 비면 잠깐 쉬어야 해요</li>
-      <li>돼지는 점점 더 빨리 움직여요. 가끔 장난도 쳐요 😏</li>
-      <li>지나가는 🧽 스펀지를 맞히면 물이 가득 차요</li>
+      <li>레벨이 오를수록 돼지는 <b>작고 빠르고 못돼져요</b> 😏</li>
+      <li><b>제한 시간</b> 안에 못 씻기면 TIME OVER</li>
+      <li>🧽 물 가득 · ⭐ 피버(무한 물) · 💣 쏘면 흙이 펑!</li>
     </ul>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
@@ -47,6 +48,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=11"></script>
+<script type="module" src="game.js?v=12"></script>
 </body>
 </html>

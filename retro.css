@@ -114,3 +114,15 @@ b{font-weight:400;color:var(--yel)}
 .btn.ghost,.btn.link{box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
 .btn.ghost:active{box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
 .btn:active,.play:active,.primary:active{box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
+
+/* 허브: 캔버스 우주 배경 */
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hub body::before{display:none}
+.planet{display:none}
+.thumb .pix{width:60px;height:60px;image-rendering:pixelated;position:relative;z-index:1;filter:drop-shadow(0 0 10px rgba(94,242,255,.35))}
+.game,.sheet{backdrop-filter:blur(2px)}
+.game{background:linear-gradient(160deg,rgba(26,20,80,.88),rgba(14,11,46,.9))}
+.gsi{display:flex;justify-content:center;margin:3px 3px 12px;min-height:44px}
+.gsi[hidden]{display:none}
+.sbtn[hidden]{display:none}
+.btn[hidden]{display:none!important}

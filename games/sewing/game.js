@@ -1,7 +1,7 @@
 // 뚝딱 재봉틀: 바늘은 고정, 천을 끌어서 초크선을 따라 박음질하는 게임
 import * as backend from '../../js/backend.js';
 
-import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBox } from '../../js/space.js';
+import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBox, drawOrbiters, drawFlyers, pixelizeBigs } from '../../js/space.js';
 const GAME_ID = 'sewing';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -148,6 +148,7 @@ function showWho() {
   else w.innerHTML = u ? '👤 <b></b>님으로 플레이 중 · 랭킹에 기록돼요' : '로그인하지 않았어요 · <a href="../../index.html?login=1&next=games/sewing/index.html">로그인하면 랭킹에 기록돼요</a>';
   if (u) w.querySelector('b').textContent = u.nickname;
 }
+pixelizeBigs();
 showWho();
 
 $('start').onclick = () => { level = 1; runScore = 0; startLevel(); };
@@ -256,9 +257,15 @@ function roundRect(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
+const SEW_PLANETS = [
+  { x: 0.86, y: 0.86, r: 40, ax: 14, ay: 10, sp: 0.3, ph: 0, body: '#7dff8a', shade: '#2f9e6a', ring: C.mag },
+  { x: 0.12, y: 0.12, r: 22, ax: 16, ay: 12, sp: 0.45, ph: 2, body: '#ff8a5c', shade: '#b8406a', ring: null },
+  { x: 0.9, y: 0.25, r: 12, ax: 20, ay: 20, sp: 0.6, ph: 4, body: '#b18cff', shade: '#5b3bb8', ring: C.yel },
+];
 function drawTable() {
-  drawSpace(ctx, W, H, t);
-  drawPlanet(ctx, W * 0.86, H * 0.86, 40, { body: '#7dff8a', shade: '#2f9e6a', ring: C.mag });
+  drawSpace(ctx, W, H, t, 0.016, { shootEvery: 1.3 });
+  drawOrbiters(ctx, W, H, t, SEW_PLANETS);
+  drawFlyers(ctx, W, H, t, 0.016, 8);
 }
 
 // 천 (끌면 움직인다) — 안에 초크선, 땀이 같이 그려진다
