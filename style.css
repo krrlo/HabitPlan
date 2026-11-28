@@ -80,13 +80,50 @@ h1{margin:0;font-size:2rem;font-weight:900;letter-spacing:-.02em;text-transform:
 .addform{display:flex;gap:8px;margin-top:14px}
 .addform input{flex:1;min-width:0;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .addform input:focus{outline:2px solid var(--green);border-color:transparent}
-.addform button{border:0;border-radius:12px;background:var(--ink);color:#fff;padding:0 16px;font-weight:700}
-.addform .ghost{background:#f0f1f3;color:#444}
 
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
   background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;text-align:center;z-index:10}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .addform[hidden]{display:none}
 .circle .water.empty{display:none}
 .tool.txt{width:auto;padding:0 12px;font-size:.8rem;font-weight:600}
 .editing .card .name{padding-top:16px}
+
+/* 화면 전환, 하단 탭 */
+.view[hidden]{display:none}
+.app{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:0;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--hair);
+  padding:6px 12px calc(6px + env(safe-area-inset-bottom));z-index:5;
+}
+.tab{flex:1;max-width:220px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:.72rem;color:var(--soft);padding:6px 0;font-weight:600}
+.tab span{font-size:1.25rem;filter:grayscale(1);opacity:.55}
+.tab.on{color:var(--ink)}
+.tab.on span{filter:none;opacity:1}
+.card.blank{background:#fff}
+
+.primary{border:0;border-radius:12px;background:var(--ink);color:#fff;padding:0 16px;font-weight:700;min-height:44px}
+.empty{text-align:center;padding:40px 0;color:var(--soft)}
+.empty .primary{margin-top:6px;padding:12px 20px}
+.muted{color:var(--soft);font-size:.82rem}
+.foot{text-align:center;margin-top:18px}
+
+/* 루틴 관리 */
+.addform{display:block;margin:18px 0 8px}
+.add-top{display:flex;gap:8px;align-items:center}
+.add-top input{flex:1;min-width:0;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:48px}
+.add-top input:focus,.mname:focus{outline:2px solid var(--green);border-color:transparent}
+.icon-btn{width:48px;height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:1.5rem;padding:0;flex:none}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:10px;padding:10px;background:#f6f7f8;border-radius:12px}
+.picker[hidden]{display:none}
+.pick{border:0;background:#fff;border-radius:10px;font-size:1.4rem;height:42px;padding:0}
+.pick.on{outline:2px solid var(--ink)}
+.mlist{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--hair)}
+.mrow{padding:10px 0;border-bottom:1px solid var(--hair)}
+.mrow-main{display:flex;align-items:center;gap:6px}
+.mname{flex:1;min-width:0;font:inherit;font-weight:600;border:1px solid transparent;background:#f6f7f8;border-radius:10px;padding:10px 12px}
+.sm{border:0;background:#f0f1f3;border-radius:8px;min-width:34px;height:36px;font-size:.75rem;color:#444;padding:0 8px}
+.sm:disabled{opacity:.35}
+.sm.danger{color:#d23b3b}
