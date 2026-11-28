@@ -9,15 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="../../hub.css?v=14">
-<link rel="stylesheet" href="../../retro.css?v=9">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=10">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div class="esc">
   <div class="esc-top">
     <a class="back" href="../../index.html">← 목록</a>
-    <div class="esc-time" id="time">00:00</div>
+    <div class="esc-mid"><div class="esc-time" id="time">00:00</div><div class="room-name" id="room-name"></div></div>
     <button type="button" id="hint" class="hintbtn">💡 힌트</button>
   </div>
   <div class="room-wrap"><canvas id="room" aria-label="방 안: 눌러서 조사하기"></canvas></div>
@@ -39,18 +39,30 @@
     <div class="big">🚪</div>
     <p class="kicker">ROOM <span id="room-no"></span></p>
     <h1>오늘의 방탈출</h1>
-    <p>눈을 떠보니 낯선 우주선 선실에 갇혔어요.<br>단서를 모아 문 비밀번호를 알아내세요!</p>
+    <p id="theme-name" class="theme-name"></p>
+    <p>방 3개를 차례로 탈출하는 이야기예요.<br>단서를 이어서 마지막 문까지 열어보세요!</p>
     <ul>
       <li>방 안의 물건을 <b>눌러서</b> 조사해요</li>
       <li>얻은 아이템은 맞는 곳을 누르면 <b>자동으로 사용</b>돼요</li>
-      <li>매일 자정(한국 시간) <b>비밀번호가 바뀌어요</b></li>
+      <li>매일 자정(한국 시간) <b>주제와 정답이 바뀌어요</b></li>
+      <li>틀리면 자물쇠가 <b>4초 동안 과열</b>돼요</li>
+      <li>중간에 나가도 <b>이어하기</b>로 계속할 수 있어요</li>
       <li>막히면 💡 힌트 (20코인, 코인이 없으면 +30초)</li>
       <li>수상한 버튼은… 누르지 마세요. 진짜로.</li>
     </ul>
     <p id="today" class="today"></p>
     <div id="who" class="who"></div>
+    <button id="resume" type="button" class="primary" hidden>이어하기</button>
     <button id="start" type="button" class="primary">탈출 시작</button>
     <a href="../../index.html" class="plain link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="story" class="overlay" hidden>
+  <div class="card story">
+    <h2 id="story-head"></h2>
+    <p id="story-text" class="story-text"></p>
+    <button id="story-go" type="button" class="primary"></button>
   </div>
 </section>
 
@@ -58,6 +70,7 @@
   <div class="card">
     <div class="big">🎉</div>
     <h2>탈출 성공!</h2>
+    <p id="clear-ending" class="ending"></p>
     <p id="clear-msg"></p>
     <div id="score-box" class="scorebox"></div>
     <div id="rec" class="rec"></div>
@@ -68,6 +81,6 @@
 </section>
 
 <div id="toast" role="status"></div>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>
