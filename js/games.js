@@ -25,11 +25,11 @@ export const GAMES = [
     color: '#f3e3ff',
   },
   {
-    id: 'mystery',
-    name: '오늘의 미스터리',
-    emoji: '🔍',
-    desc: '매시 정각 새 사건! 시간마다 공개되는 단서로 범인을 추리해요. 기회는 한 번.',
-    path: 'games/mystery/index.html',
+    id: 'escape',
+    name: '오늘의 방탈출',
+    emoji: '🚪',
+    desc: '우주선 선실에 갇혔다! 단서를 모아 문 비밀번호를 찾아요. 매일 자정 새 비밀번호.',
+    path: 'games/escape/index.html',
     color: '#e3ffe8',
   },
 ];
