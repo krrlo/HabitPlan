@@ -118,3 +118,7 @@ const d = new Date();
 document.getElementById('today').textContent =
   `${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
 render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
