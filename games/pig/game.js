@@ -1,5 +1,8 @@
 // 꿀꿀 목욕탕: 흙 묻은 돼지를 물총으로 씻겨주는 게임
 import * as backend from '../../js/backend.js';
+import * as profile from '../../js/profile.js';
+import * as challenge from '../../js/challenge.js';
+const VS = challenge.incoming('pig');
 import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBar, drawOrbiters, drawFlyers, drawEmoji, setPixelEmoji, pixelizeBigs } from '../../js/space.js';
 
 const GAME_ID = 'pig';
@@ -266,6 +269,9 @@ function finishLevel() {
   const gain = 500 + level * 200 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + levelBonus;
   runScore += gain;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
+  const coins = profile.record('pig', { cleared: true, level, time: levelTime, par, timeLeft: timeLimit() - levelTime, acc: undefined, gain });
+  $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
+  showVs();
   recordScore();
   if (level + 1 > bestLevel) {
     bestLevel = level + 1;
@@ -283,6 +289,8 @@ function gameOver() {
   $('stars').textContent = '';
   $('clear-msg').textContent = `Lv.${level}에서 시간이 다 됐어요. 돼지가 이겼어요 😏`;
   $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
+  profile.record('pig', { cleared: false, level });
+  showVs();
   $('next').hidden = true;
   over = true;
   if (runScore > 0) recordScore(); else $('rec').textContent = '';
@@ -308,6 +316,12 @@ async function recordScore() {
     rec.textContent = `기록하지 못했어요 (${err.message})`;
   }
 }
+
+function showVs() {
+  const u = backend.configured && backend.user();
+  challenge.resultBox($('vsbox'), 'pig', '꿀꿀 목욕탕', VS, runScore, level, u ? u.nickname : '');
+}
+challenge.showBanner(document.querySelector('#intro .card'), VS);
 
 function showWho() {
   const w = $('who');

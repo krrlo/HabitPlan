@@ -156,6 +156,20 @@ export async function signInWithIdToken(provider, idToken, nonce) {
   writeSession(toSession(d));
 }
 
+// 계정에 붙은 자유 데이터 (캐릭터, 코인, 기록 등)
+export function meta() {
+  const s = readSession();
+  return (s && s.user && s.user.user_metadata) || {};
+}
+export async function saveMeta(data) {
+  const token = await freshToken();
+  if (!token) throw new Error('로그인이 만료됐어요.');
+  const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data } });
+  const cur = readSession();
+  if (cur) { try { localStorage.setItem(KEY, JSON.stringify({ ...cur, user: d })); } catch {} }   // 화면 갱신 알림 없이 조용히 저장
+  return d;
+}
+
 export function signOut() {
   const s = readSession();
   writeSession(null);

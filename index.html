@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="hub.css?v=14">
-<link rel="stylesheet" href="retro.css?v=7">
+<link rel="stylesheet" href="retro.css?v=8">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -26,6 +26,16 @@
 </header>
 <div class="wrap">
   <p id="notice" class="notice" hidden>서버 설정 전이라 로그인과 랭킹은 아직 꺼져 있어요. 게임은 그대로 즐길 수 있어요.</p>
+  <section class="mypanel" id="mypanel">
+    <canvas id="avatar" width="192" height="192" aria-label="내 캐릭터"></canvas>
+    <div class="mp-info">
+      <div class="mp-tag">MY CHARACTER</div>
+      <div class="mp-name" id="mp-name">게스트</div>
+      <div class="mp-coins">🪙 <b id="mp-coins">0</b> 코인</div>
+      <div class="mp-type" id="mp-type"></div>
+      <div class="btns"><button type="button" id="open-shop" class="play">상점</button><button type="button" id="open-ana" class="rankbtn">능력 분석</button></div>
+    </div>
+  </section>
   <p class="sub"><b>SELECT GAME</b></p>
   <main id="list" class="list"></main>
 </div>
@@ -66,6 +76,8 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="me-title">
     <button type="button" class="x" data-close aria-label="닫기">✕</button>
     <h2 id="me-title">내 정보</h2>
+    <div class="me-ana-head">나의 게임 능력 분석</div>
+    <div id="me-ana" class="ana"></div>
     <form id="me-form">
       <label>닉네임
         <input id="me-nick" type="text" maxlength="12" required placeholder="랭킹에 보일 이름 (최대 12자)">
@@ -86,6 +98,31 @@
   </div>
 </div>
 
+<!-- 상점 -->
+<div id="shop" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <h2 id="shop-title">캐릭터 상점</h2>
+    <div class="shop-top">
+      <img id="shop-preview" alt="내 캐릭터 미리보기">
+      <div><div class="mp-coins">🪙 <b id="shop-coins">0</b> 코인</div><p class="hint">게임을 클리어하면 코인이 쌓여요.<br>오늘의 미스터리를 풀면 더 많이!</p><p id="shop-msg" class="msg"></p></div>
+    </div>
+    <div class="tabs" id="shop-tabs">
+      <button type="button" data-slot="color" class="on">몸 색</button><button type="button" data-slot="hat">머리</button><button type="button" data-slot="face">얼굴</button><button type="button" data-slot="body">몸</button>
+    </div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+</div>
+
+<!-- 능력 분석 -->
+<div id="ana" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ana-title">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <h2 id="ana-title">나의 게임 능력 분석</h2>
+    <div id="ana-body" class="ana"></div>
+  </div>
+</div>
+
 <!-- 랭킹 -->
 <div id="rank" class="modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rank-title">
@@ -97,6 +134,6 @@
 </div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=18"></script>
+<script type="module" src="hub.js?v=19"></script>
 </body>
 </html>

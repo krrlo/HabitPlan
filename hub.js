@@ -1,6 +1,8 @@
 import { GAMES } from './js/games.js';
 import * as backend from './js/backend.js';
 import { GOOGLE_CLIENT_ID } from './js/config.js';
+import * as profile from './js/profile.js';
+import { COLORS, ITEMS, drawAvatar, avatarURL } from './js/avatar.js';
 import { drawSpace, drawOrbiters, drawFlyers, emojiSprite, C } from './js/space.js';
 
 const $ = id => document.getElementById(id);
@@ -147,6 +149,7 @@ setupGoogle().catch(() => {});   // 실패하면 기존 방식(리다이렉트) 
 function openMe() {
   const u = backend.user();
   if (!u) return;
+  renderAnalysis($('me-ana'));
   $('me-nick').value = u.nickname;
   $('me-msg').textContent = ''; $('me-msg').className = 'msg';
   $('me-del-box').hidden = true; $('me-del').hidden = false;
@@ -262,9 +265,68 @@ if (oauth && oauth.ok) {
   openAuth('in');
 }
 
+// ---------- 내 캐릭터 / 상점 / 능력 분석 ----------
+let me = profile.load();
+function renderPanel() {
+  me = profile.load();
+  const u = backend.configured && backend.user();
+  $('mp-name').textContent = u ? u.nickname : '게스트';
+  $('mp-coins').textContent = me.coins.toLocaleString();
+  const a = profile.analyze(me);
+  $('mp-type').textContent = a.title;
+}
+function radarSVG(score) {
+  const N = profile.AXES.length, R = 70, cx = 110, cy = 92;
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const ring = k => profile.AXES.map((_, i) => pt(i, R * k).map(v => v.toFixed(1)).join(',')).join(' ');
+  const val = profile.AXES.map(([key], i) => pt(i, R * Math.max(0.06, score[key])).map(v => v.toFixed(1)).join(',')).join(' ');
+  const labels = profile.AXES.map(([key, name], i) => { const [x, y] = pt(i, R + 16); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${name} ${Math.round(score[key] * 100)}</text>`; }).join('');
+  return `<svg viewBox="0 0 220 190" class="radar" shape-rendering="crispEdges">${[1, .66, .33].map(k => `<polygon points="${ring(k)}" class="rg"/>`).join('')}<polygon points="${val}" class="rv"/>${labels}</svg>`;
+}
+function renderAnalysis(el) {
+  const a = profile.analyze();
+  el.innerHTML = `<div class="ana-type"></div><p class="ana-desc"></p>${radarSVG(a.score)}<p class="ana-stats"></p>`;
+  el.querySelector('.ana-type').textContent = a.title;
+  el.querySelector('.ana-desc').textContent = a.desc;
+  el.querySelector('.ana-stats').textContent = `총 ${a.plays}판 · 클리어 ${a.clears}번 · 최고 Lv.${a.best || 0}${a.fav ? ` · 최애 게임: ${a.fav}` : ''}`;
+}
+let shopSlot = 'color';
+function renderShop() {
+  me = profile.load();
+  $('shop-coins').textContent = me.coins.toLocaleString();
+  $('shop-preview').src = avatarURL(me.look, 5);
+  for (const b of $('shop-tabs').children) b.classList.toggle('on', b.dataset.slot === shopSlot);
+  const grid = $('shop-grid'); grid.textContent = '';
+  const list = shopSlot === 'color' ? Object.entries(COLORS) : [[null, { name: '안 쓰기', price: 0 }], ...Object.entries(ITEMS[shopSlot])];
+  for (const [id, info] of list) {
+    const owned = !id || info.price === 0 || me.owned.includes(`${shopSlot}:${id}`);
+    const on = (me.look[shopSlot] || null) === id;
+    const b = el('button', 'shop-item' + (on ? ' on' : '') + (owned ? ' own' : ''));
+    b.type = 'button';
+    const img = document.createElement('img'); img.alt = info.name;
+    img.src = avatarURL({ ...me.look, [shopSlot]: id }, 3);
+    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', on ? '착용 중' : owned ? '착용하기' : `🪙 ${info.price}`));
+    b.onclick = () => {
+      const msg = $('shop-msg'); msg.className = 'msg'; msg.textContent = '';
+      try {
+        if (owned) profile.wear(shopSlot, id);
+        else { profile.buy(shopSlot, id); msg.className = 'msg ok'; msg.textContent = `${info.name} 구매 완료!`; }
+        renderShop(); renderPanel();
+      } catch (err) { msg.textContent = err.message; }
+    };
+    grid.append(b);
+  }
+}
+$('open-shop').onclick = () => { $('shop-msg').textContent = ''; renderShop(); $('shop').hidden = false; };
+$('open-ana').onclick = () => { renderAnalysis($('ana-body')); $('ana').hidden = false; };
+for (const b of $('shop-tabs').children) b.onclick = () => { shopSlot = b.dataset.slot; renderShop(); };
+renderPanel();
+backend.onAuthChange(() => renderPanel());
+
 // ---------- 움직이는 우주 배경 ----------
 {
   const cv = $('bg'), bx = cv.getContext('2d');
+  const av = $('avatar').getContext('2d');
   let BW = 0, BH = 0, last = performance.now(), tt = 0;
   const fit = () => {
     const d = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -286,6 +348,9 @@ if (oauth && oauth.ok) {
       drawSpace(bx, BW, BH, tt, dt, { shootEvery: 1.4 });
       drawOrbiters(bx, BW, BH, tt, planets);
       drawFlyers(bx, BW, BH, tt, dt, 7);
+      av.clearRect(0, 0, 192, 192);
+      av.fillStyle = 'rgba(0,0,0,.35)'; av.fillRect(56, 168, 80, 8);
+      drawAvatar(av, me.look, 96, 92, 7, tt);
     }
     requestAnimationFrame(frame);
   };

@@ -1,5 +1,8 @@
 // 우주 카페트 대청소: 외계 고양이가 더럽힌 픽셀 카페트를 청소기로 닦는 게임
 import * as backend from '../../js/backend.js';
+import * as profile from '../../js/profile.js';
+import * as challenge from '../../js/challenge.js';
+const VS = challenge.incoming('carpet');
 import { C, PX, drawSpace, drawOrbiters, drawFlyers, drawTopHUD, drawTip, pxBar, pxBox, drawEmoji, blit, sprite, pixelizeBigs, setPixelEmoji } from '../../js/space.js';
 
 const GAME_ID = 'carpet';
@@ -254,6 +257,9 @@ function finishLevel() {
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 다 닦았어요!`;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
+  const coins = profile.record('carpet', { cleared: true, level, time: levelTime, par, timeLeft: timeLimit() - levelTime, acc: undefined, gain });
+  $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
+  showVs();
   recordScore();
   for (let i = 0; i < 20; i++) pops.push({ k: 'e', e: '✨', x: cx0 + Math.random() * COLS * cs, y: cy0 + Math.random() * rows * cs, vx: 0, vy: -40, life: 1.2 + Math.random() });
   setTimeout(() => { if (state === 'clear') $('clear').hidden = false; }, 900);
@@ -266,6 +272,8 @@ function gameOver() {
   $('stars').textContent = '';
   $('clear-msg').textContent = `Lv.${level}에서 시간이 다 됐어요. 고양이가 이겼어요 😼`;
   $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
+  profile.record('carpet', { cleared: false, level });
+  showVs();
   $('next').hidden = true;
   if (runScore > 0) recordScore(); else $('rec').textContent = '';
   setTimeout(() => { $('clear').hidden = false; }, 500);
@@ -284,6 +292,12 @@ async function recordScore() {
     rec.className = 'rec ok'; rec.textContent = '🏆 랭킹에 기록했어요!';
   } catch (err) { rec.className = 'rec bad'; rec.textContent = `기록하지 못했어요 (${err.message})`; }
 }
+function showVs() {
+  const u = backend.configured && backend.user();
+  challenge.resultBox($('vsbox'), 'carpet', '우주 카페트 대청소', VS, runScore, level, u ? u.nickname : '');
+}
+challenge.showBanner(document.querySelector('#intro .card'), VS);
+
 function showWho() {
   const w = $('who');
   const u = backend.configured ? backend.user() : null;

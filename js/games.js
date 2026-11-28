@@ -24,4 +24,12 @@ export const GAMES = [
     path: 'games/carpet/index.html',
     color: '#f3e3ff',
   },
+  {
+    id: 'mystery',
+    name: '오늘의 미스터리',
+    emoji: '🔍',
+    desc: '매시 정각 새 사건! 시간마다 공개되는 단서로 범인을 추리해요. 기회는 한 번.',
+    path: 'games/mystery/index.html',
+    color: '#e3ffe8',
+  },
 ];

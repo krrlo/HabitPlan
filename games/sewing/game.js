@@ -1,5 +1,8 @@
 // 뚝딱 재봉틀: 바늘은 고정, 천을 끌어서 초크선을 따라 박음질하는 게임
 import * as backend from '../../js/backend.js';
+import * as profile from '../../js/profile.js';
+import * as challenge from '../../js/challenge.js';
+const VS = challenge.incoming('sewing');
 
 import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBox, drawOrbiters, drawFlyers, pixelizeBigs } from '../../js/space.js';
 const GAME_ID = 'sewing';
@@ -114,6 +117,9 @@ function finishLevel() {
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('clear-msg').textContent = `정확도 ${Math.round(acc * 100)}% · ${levelTime.toFixed(1)}초`;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
+  const coins = profile.record('sewing', { cleared: true, level, time: levelTime, par, timeLeft: undefined, acc: acc, gain });
+  $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
+  showVs();
   const n = needle();
   for (let i = 0; i < 20; i++) {
     pops.push({ kind: 'bit', x: n.x, y: n.y, vx: (Math.random() - .5) * 400, vy: -150 - Math.random() * 300, life: 1.2, c: THREAD[i % 5] });
@@ -140,6 +146,12 @@ async function recordScore() {
     rec.textContent = `기록하지 못했어요 (${err.message})`;
   }
 }
+
+function showVs() {
+  const u = backend.configured && backend.user();
+  challenge.resultBox($('vsbox'), 'sewing', '뚝딱 재봉틀', VS, runScore, level, u ? u.nickname : '');
+}
+challenge.showBanner(document.querySelector('#intro .card'), VS);
 
 function showWho() {
   const w = $('who');

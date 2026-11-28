@@ -128,3 +128,54 @@ b{font-weight:400;color:var(--yel)}
 .btn[hidden]{display:none!important}
 .chip.out{--c:var(--dim);color:var(--dim)}
 .account{flex-wrap:wrap;justify-content:flex-end}
+
+/* ----- 내 캐릭터 패널 ----- */
+.mypanel{--c:var(--cyan);display:flex;gap:14px;align-items:center;margin:0 3px 30px;padding:12px;background:linear-gradient(160deg,rgba(26,20,80,.88),rgba(14,11,46,.9));
+  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
+#avatar{width:132px;height:132px;flex:none;image-rendering:pixelated;background:radial-gradient(circle at 50% 45%,rgba(94,242,255,.18),transparent 65%)}
+.mp-info{flex:1;min-width:0}
+.mp-tag{font-family:var(--px);font-size:8px;color:var(--mag);letter-spacing:.08em}
+.mp-name{font-size:1.25rem;margin:6px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-coins{color:var(--yel);font-size:.95rem}
+.mp-coins b{font-weight:400;font-family:var(--px);font-size:12px}
+.mp-type{color:var(--cyan);font-size:.85rem;margin:6px 0 10px;line-height:1.4}
+.mypanel .btns{padding:3px}
+.mypanel .play::before{content:""}
+
+/* ----- 상점 ----- */
+.shop-top{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+#shop-preview{width:110px;height:110px;image-rendering:pixelated;background:radial-gradient(circle,rgba(94,242,255,.15),transparent 70%)}
+.hint{color:var(--dim);font-size:.8rem;line-height:1.5;margin:6px 0}
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:3px}
+.shop-item{--c:var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;background:#07061a;color:var(--ink);font-size:.8rem;
+  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c);border:0}
+.shop-item img{width:72px;height:72px;image-rendering:pixelated}
+.shop-item.own{--c:var(--dim)}
+.shop-item.on{--c:var(--yel);background:rgba(255,225,77,.1)}
+.si-price{color:var(--yel);font-size:.75rem}
+.shop-item.own .si-price{color:var(--cyan)}
+
+/* ----- 능력 분석 ----- */
+.me-ana-head{font-family:var(--px);font-size:9px;color:var(--mag);margin:4px 0 8px;letter-spacing:.06em}
+.ana{margin-bottom:16px;text-align:center}
+.ana-type{font-size:1.3rem;color:var(--yel);text-shadow:0 0 12px rgba(255,225,77,.4)}
+.ana-desc{color:var(--dim);font-size:.88rem;line-height:1.5;margin:6px 0}
+.radar{width:100%;max-width:300px}
+.radar .rg{fill:none;stroke:#2d2766;stroke-width:2}
+.radar .rv{fill:rgba(255,79,216,.35);stroke:var(--mag);stroke-width:3}
+.radar text{fill:var(--ink);font-family:var(--kr);font-size:10px}
+.ana-stats{color:var(--cyan);font-size:.82rem}
+
+/* ----- 도전장 ----- */
+.vs-banner{--c:var(--mag);background:rgba(255,79,216,.12);padding:10px;margin:6px 3px 14px;line-height:1.6;
+  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
+.vs-banner small{color:var(--dim);display:block}
+.vs-banner strong{color:var(--yel);font-weight:400}
+.vs-result{--c:var(--dim);margin:10px 3px 4px;padding:10px 12px;background:#07061a;box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
+.vs-result.win{--c:var(--lime)} .vs-result.lose{--c:var(--red)}
+.vs-row{display:flex;justify-content:space-between;font-size:.95rem}
+.vs-row b{font-weight:400;font-family:var(--px);font-size:11px;color:var(--yel)}
+.vs-verdict{margin-top:6px;color:var(--ink)}
+.share-msg{font-size:.82rem;color:var(--lime);min-height:1em;margin:6px 0 0}
+.share-msg input{margin-top:6px;font-size:.75rem}
+.scorebox .coin{color:var(--yel)}
