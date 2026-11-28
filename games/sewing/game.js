@@ -23,6 +23,8 @@ let devSum = 0, devCount = 0;       // 정확도 계산용
 let chunkDev = 0, chunkCnt = 0, nextMilestone = 0.125;
 let drag = null;                    // 천을 끄는 중이면 {x,y}
 let sewingUntil = 0, offTrack = false;
+const STROKES_PER_SEC = 7;         // 바늘이 1초에 오르내리는 횟수
+let strokeCount = 0, movedSinceStroke = false;
 const pops = [];                    // 떠오르는 글자와 실밥 조각
 const THREAD = ['#e8506a', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6'];
 
@@ -95,7 +97,7 @@ function startLevel() {
   state = 'play';
   levelTime = 0; prog = 0; stitches = []; lastStitch = null;
   devSum = devCount = chunkDev = chunkCnt = 0; nextMilestone = 0.125;
-  pops.length = 0; offTrack = false; drag = null;
+  pops.length = 0; offTrack = false; drag = null; movedSinceStroke = false; strokeCount = Math.floor(t * STROKES_PER_SEC + 0.5);
   newShape(); buildPath(false);
   $('intro').hidden = true; $('clear').hidden = true;
 }
@@ -192,10 +194,7 @@ function sew() {
   devSum += q2 * steps; devCount += steps; chunkDev += q2 * steps; chunkCnt += steps;
   prog = target;
   sewingUntil = t + 0.12;
-  if (!lastStitch || Math.hypot(q.x - lastStitch.x, q.y - lastStitch.y) >= 9) {
-    stitches.push({ x: q.x, y: q.y, a: Math.atan2(path[prog].ny, path[prog].nx) });
-    lastStitch = { x: q.x, y: q.y };
-  }
+  movedSinceStroke = true;
   if (prog / END >= nextMilestone) {
     const avg = chunkCnt ? chunkDev / chunkCnt : 0;
     const [txt, col] = avg > 0.82 ? ['Excellent!!', '#1d4ed8'] : avg > 0.62 ? ['Great!', '#059669'] : avg > 0.4 ? ['Good', '#d97706'] : ['Oops…', '#dc2626'];
@@ -209,7 +208,18 @@ function sew() {
 // ---------- 갱신 ----------
 function update(dt) {
   t += dt;
-  if (state === 'play') levelTime += dt;
+  if (state === 'play') {
+    levelTime += dt;
+    const strokes = Math.floor(t * STROKES_PER_SEC + 0.5);   // 위상 0.5 = 바늘이 가장 아래
+    if (strokes !== strokeCount) {
+      strokeCount = strokes;
+      if (movedSinceStroke && !offTrack) {                    // 천이 움직인 만큼, 선 위에서만 박힌다
+        const q = tip();
+        stitches.push({ x: q.x, y: q.y, a: Math.atan2(path[Math.min(prog, N - 1)].ny, path[Math.min(prog, N - 1)].nx) });
+      }
+      movedSinceStroke = false;
+    }
+  }
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i];
     p.life -= dt;
@@ -304,8 +314,9 @@ function drawStitches() {
 // 고정된 재봉틀 바늘
 function drawMachine() {
   const n = needle();
-  const sewing = t < sewingUntil;
-  const bob = sewing ? Math.sin(t * 60) * 9 : 0;
+  const phase = (t * STROKES_PER_SEC) % 1;
+  const d = state === 'intro' ? 0 : (1 - Math.cos(phase * Math.PI * 2)) / 2;   // 0 = 위, 1 = 천을 찌른 순간
+  const tipY = n.y - 24 + d * 26;                                              // 바늘 끝 높이
   const x = n.x, y = n.y;
   // 재봉틀 머리와 바늘대
   const g = ctx.createLinearGradient(x - 7, 0, x + 7, 0);
@@ -313,16 +324,16 @@ function drawMachine() {
   ctx.fillStyle = '#5eb5a6'; roundRect(x - 34, y - 150, 68, 64, 14); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.35)'; roundRect(x - 26, y - 144, 20, 12, 6); ctx.fill();
   ctx.fillStyle = '#3f8f82'; ctx.beginPath(); ctx.arc(x + 18, y - 118, 10, 0, Math.PI * 2); ctx.fill();   // 손잡이 바퀴
-  ctx.fillStyle = g; ctx.fillRect(x - 5, y - 88, 10, 88 - 34 + bob);
+  ctx.fillStyle = g; ctx.fillRect(x - 5, y - 88, 10, tipY - 34 - (y - 88));
   // 누름발
   ctx.fillStyle = '#6b7280'; roundRect(x - 16, y - 16, 32, 8, 3); ctx.fill();
   ctx.fillStyle = '#4b5563'; ctx.fillRect(x - 14, y - 9, 28, 4);
   // 바늘
   ctx.strokeStyle = offTrack ? '#ef4444' : '#e5e7eb'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x, y - 28 + bob); ctx.lineTo(x, y + 2 + bob * 0.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, tipY - 34); ctx.lineTo(x, tipY + 2); ctx.stroke();
   // 바늘 끝 표시 (지금 박히는 자리)
   ctx.strokeStyle = offTrack ? 'rgba(239,68,68,.9)' : 'rgba(59,130,246,.8)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x, y + 4, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y + 4, 9 + d * 2, 0, Math.PI * 2); ctx.stroke();
   if (offTrack && state === 'play') {
     ctx.fillStyle = 'rgba(239,68,68,.95)'; ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('선으로 돌아와요!', x, y + 34);
@@ -407,7 +418,7 @@ requestAnimationFrame(loop);
 window.__game = {
   get state() { return state; }, get level() { return level; }, get runScore() { return runScore; },
   get path() { return path; }, get prog() { return prog; }, get tol() { return tol; },
-  get off() { return { x: off.x, y: off.y }; }, get needle() { return needle(); },
+  get off() { return { x: off.x, y: off.y }; }, get stitchCount() { return stitches.length; }, get needle() { return needle(); },
 };
 
 if ('serviceWorker' in navigator) {
