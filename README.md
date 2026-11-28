@@ -6,6 +6,7 @@
 | 게임 | 설명 |
 |---|---|
 | 🐷 꿀꿀 목욕탕 | 진흙 묻은 돼지를 물총으로 씻겨주는 게임 (`games/pig/`) |
+| 🧵 뚝딱 재봉틀 | 초크선을 따라 바늘을 움직여 박음질하는 게임. 마우스/터치 (`games/sewing/`) |
 
 새 게임 추가: `games/<id>/` 폴더에 게임을 만들고 `js/games.js`에 한 줄을 추가하면 목록에 나타납니다.
 
@@ -14,7 +15,7 @@
 - `js/backend.js`: Supabase 연결(로그인, 점수 저장, 랭킹 조회). 외부 라이브러리 없이 REST로 직접 호출
 - `js/config.js`: Supabase 프로젝트 URL과 anon 키를 넣는 곳
 - `docs/supabase.sql`: Supabase에서 한 번 실행하는 DB 설정(테이블, 보안 규칙, 랭킹 뷰)
-- `games/pig/`: 돼지 게임 (캔버스, 외부 라이브러리 없음)
+- `games/pig/`, `games/sewing/`: 각 게임 (캔버스, 외부 라이브러리 없음)
 - `manifest.webmanifest`, `sw.js`: 홈 화면 설치와 오프라인 지원
 
 ## Supabase 설정 (로그인과 랭킹을 켜려면)

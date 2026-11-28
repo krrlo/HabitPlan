@@ -8,4 +8,12 @@ export const GAMES = [
     path: 'games/pig/index.html',
     color: '#ffe3ec',
   },
+  {
+    id: 'sewing',
+    name: '뚝딱 재봉틀',
+    emoji: '🧵',
+    desc: '초크선을 따라 바늘을 움직여 예쁘게 박음질하세요!',
+    path: 'games/sewing/index.html',
+    color: '#e3f0ff',
+  },
 ];

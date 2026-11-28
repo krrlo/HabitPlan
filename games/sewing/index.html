@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>뚝딱 재봉틀</title>
+<meta name="theme-color" content="#c58f5a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="style.css?v=9">
+</head>
+<body>
+<canvas id="game" aria-label="재봉틀 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html">← 목록</a>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🧵</div>
+    <h1>뚝딱 재봉틀</h1>
+    <p>초크선을 따라 바늘을 움직여<br>예쁘게 박음질하세요!</p>
+    <ul>
+      <li>PC는 <b>마우스를 움직이고</b>, 폰은 <b>손가락으로 드래그</b>해요</li>
+      <li>선에서 벗어나면 바늘이 멈춰요</li>
+      <li>선 가운데를 따라갈수록 점수가 높아요</li>
+    </ul>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🧵</div>
+    <h2>박음질 완성!</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <button id="next" type="button" class="btn">다음 천 🧶</button>
+    <button id="retry" type="button" class="btn ghost">다시 하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=9"></script>
+</body>
+</html>
