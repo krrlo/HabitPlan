@@ -1,6 +1,7 @@
 // 뚝딱 재봉틀: 바늘은 고정, 천을 끌어서 초크선을 따라 박음질하는 게임
 import * as backend from '../../js/backend.js';
 
+import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBox } from '../../js/space.js';
 const GAME_ID = 'sewing';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -27,7 +28,7 @@ const READY = 1.6;                 // 시작 후 천이 움직이기 전까지 �
 const STROKES_PER_SEC = 7;         // 바늘이 1초에 오르내리는 횟수
 let strokeCount = 0, movedSinceStroke = false;
 const pops = [];                    // 떠오르는 글자와 실밥 조각
-const THREAD = ['#e8506a', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6'];
+const THREAD = ['#ff4fd8', '#ffe14d', '#7dff8a', '#5ef2ff', '#ff8a5c'];
 
 const vertical = () => H >= W;
 // 바늘은 항상 같은 자리에 있다
@@ -203,7 +204,7 @@ function sew() {
   movedSinceStroke = true;
   if (prog / END >= nextMilestone) {
     const avg = chunkCnt ? chunkDev / chunkCnt : 0;
-    const [txt, col] = avg > 0.82 ? ['Excellent!!', '#1d4ed8'] : avg > 0.62 ? ['Great!', '#059669'] : avg > 0.4 ? ['Good', '#d97706'] : ['Oops…', '#dc2626'];
+    const [txt, col] = avg > 0.82 ? ['EXCELLENT!', C.cyan] : avg > 0.62 ? ['GREAT!', C.lime] : avg > 0.4 ? ['GOOD', C.yel] : ['OOPS', C.red];
     const n = needle();
     pops.push({ kind: 'text', x: n.x, y: n.y - 120, vx: 0, vy: -40, life: 1.1, txt, c: col });
     chunkDev = chunkCnt = 0; nextMilestone += 0.125;
@@ -256,11 +257,8 @@ function roundRect(x, y, w, h, r) {
 }
 
 function drawTable() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#d9a56b'); g.addColorStop(1, '#b67c47');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(90,50,20,.12)'; ctx.lineWidth = 2;        // 나뭇결
-  for (let y = 20; y < H; y += 38) { ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * .3, y + 8, W * .6, y - 8, W, y + 4); ctx.stroke(); }
+  drawSpace(ctx, W, H, t);
+  drawPlanet(ctx, W * 0.86, H * 0.86, 40, { body: '#7dff8a', shade: '#2f9e6a', ring: C.mag });
 }
 
 // 천 (끌면 움직인다) — 안에 초크선, 땀이 같이 그려진다
@@ -268,20 +266,20 @@ function drawFabric() {
   ctx.save();
   ctx.translate(off.x, off.y);
   ctx.save();
-  ctx.shadowColor = 'rgba(60,30,10,.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
-  ctx.fillStyle = '#fff6df'; roundRect(0, 0, fab.w, fab.h, 16); ctx.fill();
+  ctx.shadowColor = 'rgba(94,242,255,.35)'; ctx.shadowBlur = 28;
+  ctx.fillStyle = '#1b1650'; roundRect(0, 0, fab.w, fab.h, 4); ctx.fill();
   ctx.restore();
-  roundRect(0, 0, fab.w, fab.h, 16); ctx.clip();
+  roundRect(0, 0, fab.w, fab.h, 4); ctx.clip();
   // 올 무늬 (화면에 보이는 부분만)
-  ctx.strokeStyle = 'rgba(200,170,120,.22)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(94,242,255,.08)'; ctx.lineWidth = 1;
   const x0 = Math.max(0, Math.floor(-off.x / 9) * 9), x1 = Math.min(fab.w, -off.x + W);
   const y0 = Math.max(0, Math.floor(-off.y / 9) * 9), y1 = Math.min(fab.h, -off.y + H);
   ctx.beginPath();
   for (let x = x0; x <= x1; x += 9) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
   for (let y = y0; y <= y1; y += 9) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(214,160,110,.7)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2;   // 가장자리 박음선
-  roundRect(10, 10, fab.w - 20, fab.h - 20, 10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,79,216,.6)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2;   // 가장자리 박음선
+  roundRect(10, 10, fab.w - 20, fab.h - 20, 2); ctx.stroke(); ctx.setLineDash([]);
   drawGuide();
   drawStitches();
   ctx.restore();
@@ -297,14 +295,14 @@ function drawGuide() {
   if (!path.length) return;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   tracePath(0, N - 1);                                              // 넓은 허용 범위
-  ctx.strokeStyle = 'rgba(120,190,255,.28)'; ctx.lineWidth = tol * 4; ctx.stroke();
-  ctx.strokeStyle = 'rgba(120,190,255,.45)'; ctx.lineWidth = tol * 2.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(94,242,255,.10)'; ctx.lineWidth = tol * 4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(94,242,255,.22)'; ctx.lineWidth = tol * 2.2; ctx.stroke();
   tracePath(0, N - 1);                                              // 초크 가운데 선
   ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = '#3b82f6';                                        // 시작점
+  ctx.fillStyle = C.cyan;                                        // 시작점
   ctx.beginPath(); ctx.arc(path[0].x, path[0].y, 8, 0, Math.PI * 2); ctx.fill();
   const e = path[N - 1];                                            // 끝 깃발
-  ctx.fillStyle = '#ef4444';
+  ctx.fillStyle = C.mag;
   ctx.beginPath(); ctx.arc(e.x, e.y, 9, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = '11px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('끝', e.x, e.y + 1);
@@ -313,7 +311,7 @@ function drawGuide() {
 function drawStitches() {
   const col = THREAD[(level - 1) % THREAD.length];
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4;
   ctx.beginPath();
   for (const s of stitches) {
     const c = Math.cos(s.a) * 5, d = Math.sin(s.a) * 5;
@@ -339,9 +337,11 @@ function drawMachine() {
   // 재봉틀 머리와 바늘대
   const g = ctx.createLinearGradient(x - 7, 0, x + 7, 0);
   g.addColorStop(0, '#9aa3ad'); g.addColorStop(.5, '#f1f4f7'); g.addColorStop(1, '#8c959f');
-  ctx.fillStyle = '#5eb5a6'; roundRect(x - 34, y - 150, 68, 64, 14); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; roundRect(x - 26, y - 144, 20, 12, 6); ctx.fill();
-  ctx.fillStyle = '#3f8f82'; ctx.beginPath(); ctx.arc(x + 18, y - 118, 10, 0, Math.PI * 2); ctx.fill();   // 손잡이 바퀴
+  pxBox(ctx, x - 37, y - 153, 74, 70, '#111', '#111', 3);
+  pxBox(ctx, x - 34, y - 150, 68, 64, '#7a5cff', C.cyan, 3);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - 26, y - 142, 20, 8);
+  ctx.fillStyle = C.yel; ctx.fillRect(x + 10, y - 126, 16, 16);   // 손잡이 바퀴
+  ctx.fillStyle = '#111'; ctx.fillRect(x + 16, y - 120, 4, 4);
   ctx.fillStyle = g; ctx.fillRect(x - 5, y - 88, 10, tipY - 34 - (y - 88));
   // 누름발
   ctx.fillStyle = '#6b7280'; roundRect(x - 16, y - 16, 32, 8, 3); ctx.fill();
@@ -350,10 +350,10 @@ function drawMachine() {
   ctx.strokeStyle = offTrack ? '#ef4444' : '#e5e7eb'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x, tipY - 34); ctx.lineTo(x, tipY + 2); ctx.stroke();
   // 바늘 끝 표시 (지금 박히는 자리)
-  ctx.strokeStyle = offTrack ? 'rgba(239,68,68,.9)' : 'rgba(59,130,246,.8)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = offTrack ? C.red : C.cyan; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y + 4, 9 + d * 2, 0, Math.PI * 2); ctx.stroke();
   if (offTrack && state === 'play') {
-    ctx.fillStyle = 'rgba(239,68,68,.95)'; ctx.font = '14px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.red; ctx.font = '14px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('선으로 돌아와요!', x, y + 34);
   }
 }
@@ -363,8 +363,8 @@ function drawHint() {
   if (state !== 'play') return;
   const n = needle();
   if (levelTime < READY) {
-    ctx.fillStyle = 'rgba(30,58,95,.9)'; ctx.font = '20px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`준비… ${Math.ceil(READY - levelTime)}`, n.x, n.y + 74);
+    ctx.fillStyle = C.yel; ctx.font = `16px ${PX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(`READY ${Math.ceil(READY - levelTime)}`, n.x, n.y + 74);
     return;
   }
   if (level > 3) return;
@@ -375,7 +375,7 @@ function drawHint() {
   const ux = dx / l, uy = dy / l, k = (Math.sin(t * 8) + 1) / 2;
   const cx = n.x + ux * (46 + k * 10), cy = n.y + uy * (46 + k * 10) + 6;
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(uy, ux));
-  ctx.fillStyle = offTrack ? 'rgba(239,68,68,.95)' : 'rgba(59,130,246,.9)';
+  ctx.fillStyle = offTrack ? C.red : C.yel;
   ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -12); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
@@ -384,8 +384,8 @@ function drawPops() {
   for (const p of pops) {
     if (p.kind === 'text') {
       ctx.globalAlpha = Math.min(1, p.life * 1.6);
-      ctx.font = '22px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.lineWidth = 5; ctx.strokeStyle = '#fffbe8'; ctx.strokeText(p.txt, p.x, p.y);
+      ctx.font = `16px ${PX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#07061a'; ctx.strokeText(p.txt, p.x, p.y);
       ctx.fillStyle = p.c; ctx.fillText(p.txt, p.x, p.y);
       ctx.globalAlpha = 1;
     } else {
@@ -398,24 +398,10 @@ function drawPops() {
 
 function drawHUD() {
   if (state === 'intro') return;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255,255,255,.92)';
-  roundRect(12, 12, W - 24, 56, 0); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
   const acc = devCount ? devSum / devCount : 1;
-  ctx.fillStyle = '#4a3a30'; ctx.font = '17px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`Lv.${level}`, 28, 32);
-  ctx.font = '13px DotGothic16,system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
-  ctx.fillText(`${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, 28, 52);
-  const bx = 150, bw = W - 150 - 28, by = 30, bh = 18, pct = state === 'clear' ? 1 : Math.min(1, prog / END);
-  ctx.fillStyle = '#eee3d8'; roundRect(bx, by, bw, bh, 9); ctx.fill();
-  if (pct > 0.01) { ctx.fillStyle = '#60a5fa'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
-  ctx.fillStyle = '#1e3a5f'; ctx.font = '12px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, bx + bw / 2, by + bh / 2 + 1);
-  if (state === 'play' && levelTime < 8 && prog < 40) {
-    ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRect(W / 2 - 150, H - 74, 300, 40, 20); ctx.fill();
-    ctx.fillStyle = '#4a3a30'; ctx.font = '14px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('천이 저절로 밀려가요! 끌어서 선을 바늘 밑에 맞추세요', W / 2, H - 54);
-  }
+  const pct = state === 'clear' ? 1 : Math.min(1, prog / END);
+  drawTopHUD(ctx, W, { level, sub: `${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, pct, label: `박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, color: C.lime });
+  if (state === 'play' && levelTime < 8 && prog < 40) drawTip(ctx, W, H - 54, '천을 끌어서 선을 바늘 밑에 맞추세요!');
 }
 
 function render() {

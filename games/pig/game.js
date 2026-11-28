@@ -1,5 +1,6 @@
 // 꿀꿀 목욕탕: 흙 묻은 돼지를 물총으로 씻겨주는 게임
 import * as backend from '../../js/backend.js';
+import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBar } from '../../js/space.js';
 
 const GAME_ID = 'pig';
 
@@ -501,14 +502,24 @@ function update(dt) {
 
 // ---------- 그리기 ----------
 function drawBackground() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#bfe9ff'); g.addColorStop(0.55, '#e6f6ff'); g.addColorStop(0.56, '#9fdc8a'); g.addColorStop(1, '#78c068');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  for (const [cx, cy, r] of [[.18, .12, 26], [.7, .08, 20], [.86, .2, 30]]) {
-    for (const k of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(W * cx + k * r * 0.9, H * cy + Math.abs(k) * 4, r * (k ? .75 : 1), 0, Math.PI * 2); ctx.fill(); }
+  drawSpace(ctx, W, H, t);
+  drawPlanet(ctx, W * 0.84, H * 0.15, 46, { body: '#ff8a5c', shade: '#b8406a', ring: C.cyan });
+  drawPlanet(ctx, W * 0.13, H * 0.2, 14, { body: '#5ef2ff', shade: '#2a7fb8', ring: null });
+  // 달 표면 (픽셀 지평선 + 분화구)
+  const gy = Math.round(H * 0.56), u = 8;
+  ctx.fillStyle = '#2b2066'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = '#4a3a9e';
+  for (let x = 0; x < W; x += u) {
+    const h = (Math.round(Math.sin(x * 0.021) * 1.5 + Math.sin(x * 0.067) * 1) + 2) * 4;
+    ctx.fillRect(x, gy - h, u, h + 4);
   }
-  ctx.fillStyle = `rgba(120,80,40,${0.35 * pig.alpha})`;           // 진흙 웅덩이
+  ctx.fillStyle = '#3a2d85'; ctx.fillRect(0, gy + 4, W, 4);
+  for (const [cx, cy, r] of [[0.12, 0.7, 22], [0.82, 0.66, 30], [0.62, 0.86, 18], [0.28, 0.92, 26], [0.92, 0.9, 14]]) {
+    const x = Math.round(W * cx / 4) * 4, y = Math.round(H * cy / 4) * 4;
+    ctx.fillStyle = '#4a3a9e'; ctx.fillRect(x - r, y - 4, r * 2, Math.round(r * 0.5) + 4);
+    ctx.fillStyle = '#1d1648'; ctx.fillRect(x - r + 4, y, r * 2 - 8, Math.round(r * 0.5));
+  }
+  ctx.fillStyle = `rgba(120,80,40,${0.45 * pig.alpha})`;           // 진흙 웅덩이
   ctx.beginPath(); ctx.ellipse(pig.x, pig.y + pigScale() * 190, pigScale() * 170, pigScale() * 28, 0, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -535,17 +546,17 @@ function drawGun() {
   ctx.save();
   ctx.translate(n.x, n.y);
   ctx.rotate(aim);
-  ctx.fillStyle = '#ff8a3d';                       // 몸통
-  roundRect(-30, -16, 70, 32, 10); ctx.fill();
-  ctx.fillStyle = '#3aa0ff';                       // 물통
-  roundRect(-12, -30, 34, 22, 8); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  roundRect(-6, -26, 10, 12, 4); ctx.fill();
-  ctx.fillStyle = '#e8e8ee';                       // 총구
-  roundRect(38, -8, 30, 16, 6); ctx.fill();
+  ctx.fillStyle = '#111';                          // 외곽선
+  ctx.fillRect(-33, -19, 76, 38); ctx.fillRect(-15, -33, 40, 28); ctx.fillRect(36, -11, 36, 22);
+  ctx.fillStyle = C.mag; ctx.fillRect(-30, -16, 70, 32);        // 몸통
+  ctx.fillStyle = '#ffffff55'; ctx.fillRect(-26, -12, 60, 6);
+  ctx.fillStyle = C.cyan; ctx.fillRect(-12, -30, 34, 22);        // 물통
+  ctx.fillStyle = '#ffffffaa'; ctx.fillRect(-6, -26, 8, 10);
+  ctx.fillStyle = C.ink; ctx.fillRect(39, -8, 30, 16);           // 총구
+  ctx.fillStyle = C.yel; ctx.fillRect(62, -8, 7, 16);
   ctx.restore();
-  ctx.fillStyle = '#ff8a3d';                       // 손잡이는 회전하지 않게
-  roundRect(n.x - 12, n.y + 8, 22, 34, 8); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillRect(n.x - 15, n.y + 5, 28, 40);   // 손잡이는 회전하지 않게
+  ctx.fillStyle = C.mag; ctx.fillRect(n.x - 12, n.y + 8, 22, 34);
 }
 
 function roundRect(x, y, w, h, r) {
@@ -558,7 +569,7 @@ function roundRect(x, y, w, h, r) {
 function drawParticles() {
   for (const p of particles) {
     if (p.type === 'drop') {
-      ctx.fillStyle = 'rgba(70,160,255,.75)';
+      ctx.fillStyle = 'rgba(94,242,255,.85)';
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     } else if (p.type === 'bubble') {
       const a = Math.min(1, p.life);
@@ -606,35 +617,15 @@ function drawSplats() {
 
 function drawHUD() {
   if (state === 'intro') return;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255,255,255,.9)';
-  roundRect(12, 12, W - 24, 56, 0); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#4a3a30'; ctx.font = '17px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(`Lv.${level}`, 28, 32);
-  ctx.font = '13px DotGothic16,system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
-  ctx.fillText(`${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, 28, 52);
-  const bx = 150, bw = W - 150 - 28, by = 30, bh = 18;
-  ctx.fillStyle = '#eee3d8'; roundRect(bx, by, bw, bh, 9); ctx.fill();
   const pct = state === 'clear' ? 1 : cleanPct;
-  if (pct > 0.01) { ctx.fillStyle = '#ff8fb0'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
-  ctx.fillStyle = '#4a3a30'; ctx.font = '12px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`깨끗함 ${Math.round(pct * 100)}%`, bx + bw / 2, by + bh / 2 + 1);
-
+  drawTopHUD(ctx, W, { level, sub: `${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, pct, label: `깨끗함 ${Math.round(pct * 100)}%`, color: C.mag });
   // 물통 게이지
-  const gx = 16, gh = 120, gy = H - 190;
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; roundRect(gx, gy, 22, gh, 11); ctx.fill();
-  ctx.fillStyle = water > 15 ? '#3aa0ff' : '#ff6b6b';
-  const wh = (gh - 6) * (water / 100);
-  roundRect(gx + 3, gy + gh - 3 - wh, 16, Math.max(0, wh), 8); ctx.fill();
-  ctx.font = '18px serif'; ctx.fillStyle = '#000'; ctx.fillText('💧', gx + 11, gy - 12);
-  if (state === 'play' && water <= 0 && pointer.down) {
-    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '15px DotGothic16,system-ui,sans-serif';
-    ctx.fillText('물이 떨어졌어요! 잠깐 기다려요', W / 2, H - 130);
-  }
-  if (state === 'play' && levelTime < 5 && !pointer.down) {
-    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '15px DotGothic16,system-ui,sans-serif';
-    ctx.fillText('화면을 문질러서 물을 쏘세요!', W / 2, H - 130);
-  }
+  const gx = 14, gh = 130, gy = H - 200;
+  ctx.fillStyle = C.cyan; ctx.font = `8px ${PX}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('H2O', gx, gy - 10);
+  pxBar(ctx, gx, gy, 28, gh, water / 100, water > 15 ? C.cyan : C.red, true);
+  if (state === 'play' && water <= 0 && pointer.down) drawTip(ctx, W, H - 136, '물이 떨어졌어요! 잠깐 기다려요');
+  else if (state === 'play' && levelTime < 5 && !pointer.down) drawTip(ctx, W, H - 136, '화면을 문질러서 물을 쏘세요!');
 }
 
 function render() {
