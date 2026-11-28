@@ -306,7 +306,7 @@ function drawGuide() {
   const e = path[N - 1];                                            // 끝 깃발
   ctx.fillStyle = '#ef4444';
   ctx.beginPath(); ctx.arc(e.x, e.y, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = '700 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff'; ctx.font = '11px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('끝', e.x, e.y + 1);
 }
 
@@ -353,7 +353,7 @@ function drawMachine() {
   ctx.strokeStyle = offTrack ? 'rgba(239,68,68,.9)' : 'rgba(59,130,246,.8)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y + 4, 9 + d * 2, 0, Math.PI * 2); ctx.stroke();
   if (offTrack && state === 'play') {
-    ctx.fillStyle = 'rgba(239,68,68,.95)'; ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(239,68,68,.95)'; ctx.font = '14px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('선으로 돌아와요!', x, y + 34);
   }
 }
@@ -363,7 +363,7 @@ function drawHint() {
   if (state !== 'play') return;
   const n = needle();
   if (levelTime < READY) {
-    ctx.fillStyle = 'rgba(30,58,95,.9)'; ctx.font = '900 20px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(30,58,95,.9)'; ctx.font = '20px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(`준비… ${Math.ceil(READY - levelTime)}`, n.x, n.y + 74);
     return;
   }
@@ -384,7 +384,7 @@ function drawPops() {
   for (const p of pops) {
     if (p.kind === 'text') {
       ctx.globalAlpha = Math.min(1, p.life * 1.6);
-      ctx.font = '900 22px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '22px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = 5; ctx.strokeStyle = '#fffbe8'; ctx.strokeText(p.txt, p.x, p.y);
       ctx.fillStyle = p.c; ctx.fillText(p.txt, p.x, p.y);
       ctx.globalAlpha = 1;
@@ -400,20 +400,20 @@ function drawHUD() {
   if (state === 'intro') return;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255,255,255,.92)';
-  roundRect(12, 12, W - 24, 56, 16); ctx.fill();
+  roundRect(12, 12, W - 24, 56, 0); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
   const acc = devCount ? devSum / devCount : 1;
-  ctx.fillStyle = '#4a3a30'; ctx.font = '700 17px system-ui,sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#4a3a30'; ctx.font = '17px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`Lv.${level}`, 28, 32);
-  ctx.font = '600 13px system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
+  ctx.font = '13px DotGothic16,system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
   ctx.fillText(`${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, 28, 52);
   const bx = 150, bw = W - 150 - 28, by = 30, bh = 18, pct = state === 'clear' ? 1 : Math.min(1, prog / END);
   ctx.fillStyle = '#eee3d8'; roundRect(bx, by, bw, bh, 9); ctx.fill();
   if (pct > 0.01) { ctx.fillStyle = '#60a5fa'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
-  ctx.fillStyle = '#1e3a5f'; ctx.font = '700 12px system-ui,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#1e3a5f'; ctx.font = '12px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, bx + bw / 2, by + bh / 2 + 1);
   if (state === 'play' && levelTime < 8 && prog < 40) {
     ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRect(W / 2 - 150, H - 74, 300, 40, 20); ctx.fill();
-    ctx.fillStyle = '#4a3a30'; ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#4a3a30'; ctx.font = '14px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('천이 저절로 밀려가요! 끌어서 선을 바늘 밑에 맞추세요', W / 2, H - 54);
   }
 }

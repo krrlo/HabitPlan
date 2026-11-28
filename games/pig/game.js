@@ -573,7 +573,7 @@ function drawParticles() {
       ctx.globalAlpha = 1;
     } else if (p.type === 'text') {
       ctx.globalAlpha = Math.min(1, p.life * 2);
-      ctx.font = `900 ${p.size}px system-ui,sans-serif`; ctx.textAlign = 'center';
+      ctx.font = `${p.size}px DotGothic16,system-ui,sans-serif`; ctx.textAlign = 'center';
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(60,40,30,.6)'; ctx.strokeText(p.text, p.x, p.y);
       ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
       ctx.globalAlpha = 1;
@@ -608,16 +608,16 @@ function drawHUD() {
   if (state === 'intro') return;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255,255,255,.9)';
-  roundRect(12, 12, W - 24, 56, 16); ctx.fill();
-  ctx.fillStyle = '#4a3a30'; ctx.font = '700 17px system-ui,sans-serif'; ctx.textAlign = 'left';
+  roundRect(12, 12, W - 24, 56, 0); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#4a3a30'; ctx.font = '17px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(`Lv.${level}`, 28, 32);
-  ctx.font = '600 13px system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
+  ctx.font = '13px DotGothic16,system-ui,sans-serif'; ctx.fillStyle = '#8a7a70';
   ctx.fillText(`${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, 28, 52);
   const bx = 150, bw = W - 150 - 28, by = 30, bh = 18;
   ctx.fillStyle = '#eee3d8'; roundRect(bx, by, bw, bh, 9); ctx.fill();
   const pct = state === 'clear' ? 1 : cleanPct;
   if (pct > 0.01) { ctx.fillStyle = '#ff8fb0'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
-  ctx.fillStyle = '#4a3a30'; ctx.font = '700 12px system-ui,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#4a3a30'; ctx.font = '12px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`깨끗함 ${Math.round(pct * 100)}%`, bx + bw / 2, by + bh / 2 + 1);
 
   // 물통 게이지
@@ -628,11 +628,11 @@ function drawHUD() {
   roundRect(gx + 3, gy + gh - 3 - wh, 16, Math.max(0, wh), 8); ctx.fill();
   ctx.font = '18px serif'; ctx.fillStyle = '#000'; ctx.fillText('💧', gx + 11, gy - 12);
   if (state === 'play' && water <= 0 && pointer.down) {
-    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '700 15px system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '15px DotGothic16,system-ui,sans-serif';
     ctx.fillText('물이 떨어졌어요! 잠깐 기다려요', W / 2, H - 130);
   }
   if (state === 'play' && levelTime < 5 && !pointer.down) {
-    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '700 15px system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(74,58,48,.85)'; ctx.font = '15px DotGothic16,system-ui,sans-serif';
     ctx.fillText('화면을 문질러서 물을 쏘세요!', W / 2, H - 130);
   }
 }
