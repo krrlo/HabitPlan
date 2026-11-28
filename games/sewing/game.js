@@ -23,6 +23,7 @@ let devSum = 0, devCount = 0;       // 정확도 계산용
 let chunkDev = 0, chunkCnt = 0, nextMilestone = 0.125;
 let drag = null;                    // 천을 끄는 중이면 {x,y}
 let sewingUntil = 0, offTrack = false;
+const READY = 1.6;                 // 시작 후 천이 움직이기 전까지 준비 시간(초)
 const STROKES_PER_SEC = 7;         // 바늘이 1초에 오르내리는 횟수
 let strokeCount = 0, movedSinceStroke = false;
 const pops = [];                    // 떠오르는 글자와 실밥 조각
@@ -177,8 +178,7 @@ canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 // 천이 움직일 때마다: 바늘 끝이 초크선에서 얼마나 떨어졌는지 보고 앞으로 박는다
-function sew() {
-  if (state !== 'play') return;
+function nearest() {
   const q = tip();
   const lo = Math.max(0, prog - 3), hi = Math.min(N - 1, prog + 70);
   let best = -1, bd = Infinity;
@@ -186,6 +186,12 @@ function sew() {
     const d = Math.hypot(q.x - path[i].x, q.y - path[i].y);
     if (d < bd) { bd = d; best = i; }
   }
+  return { best, bd, q };
+}
+
+function sew() {
+  if (state !== 'play') return;
+  const { best, bd, q } = nearest();
   offTrack = bd > tol * 2;
   if (offTrack || best <= prog) return;
   const target = Math.min(best, prog + 28);
@@ -210,6 +216,18 @@ function update(dt) {
   t += dt;
   if (state === 'play') {
     levelTime += dt;
+    if (levelTime > READY) {
+      const { bd } = nearest();
+      if (bd <= tol * 2) {
+        // 천은 곡선을 알아서 따라가지 않고, 곧게(세로 화면은 위로, 가로 화면은 왼쪽으로) 밀려간다.
+        // 곡선 구간에서는 사용자가 천을 옆으로 끌어서 선을 맞춰야 한다.
+        const spd = Math.min(60 + level * 10, 150) * Math.min(1.3, Math.max(0.8, Math.min(W, H) / 400));
+        const n = needle();
+        if (vertical()) off.y = Math.min(n.y, Math.max(n.y - fab.h, off.y - spd * dt));
+        else off.x = Math.min(n.x, Math.max(n.x - fab.w, off.x - spd * dt));
+      }
+      sew();
+    }
     const strokes = Math.floor(t * STROKES_PER_SEC + 0.5);   // 위상 0.5 = 바늘이 가장 아래
     if (strokes !== strokeCount) {
       strokeCount = strokes;
@@ -340,16 +358,24 @@ function drawMachine() {
   }
 }
 
-// 처음에 천을 어느 방향으로 끌지 알려주는 화살표
+// 천을 끌어야 할 방향을 알려주는 화살표 (초반 레벨) 와 시작 카운트다운
 function drawHint() {
-  if (state !== 'play' || levelTime > 7 || prog > 30) return;
-  const n = needle(), p = path[Math.min(prog + 10, N - 1)];
-  const dx = -p.nx, dy = -p.ny;                       // 천은 진행 방향의 반대로 끌어야 한다
-  const k = (Math.sin(t * 5) + 1) / 2;
-  const cx = n.x + dx * (50 + k * 22), cy = n.y + dy * (50 + k * 22) + 12;
-  const a = Math.atan2(dy, dx);
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
-  ctx.fillStyle = 'rgba(59,130,246,.9)';
+  if (state !== 'play') return;
+  const n = needle();
+  if (levelTime < READY) {
+    ctx.fillStyle = 'rgba(30,58,95,.9)'; ctx.font = '900 20px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(`준비… ${Math.ceil(READY - levelTime)}`, n.x, n.y + 74);
+    return;
+  }
+  if (level > 3) return;
+  const { best, bd, q } = nearest();
+  if (bd < tol * 0.8) return;
+  const P = path[best];
+  const dx = q.x - P.x, dy = q.y - P.y, l = Math.hypot(dx, dy) || 1;   // 천을 이 방향으로 끌면 선이 바늘 밑으로 온다
+  const ux = dx / l, uy = dy / l, k = (Math.sin(t * 8) + 1) / 2;
+  const cx = n.x + ux * (46 + k * 10), cy = n.y + uy * (46 + k * 10) + 6;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(uy, ux));
+  ctx.fillStyle = offTrack ? 'rgba(239,68,68,.95)' : 'rgba(59,130,246,.9)';
   ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -12); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
@@ -385,10 +411,10 @@ function drawHUD() {
   if (pct > 0.01) { ctx.fillStyle = '#60a5fa'; roundRect(bx, by, Math.max(18, bw * pct), bh, 9); ctx.fill(); }
   ctx.fillStyle = '#1e3a5f'; ctx.font = '700 12px system-ui,sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(`박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, bx + bw / 2, by + bh / 2 + 1);
-  if (state === 'play' && levelTime < 7 && prog < 30) {
+  if (state === 'play' && levelTime < 8 && prog < 40) {
     ctx.fillStyle = 'rgba(255,255,255,.92)'; roundRect(W / 2 - 150, H - 74, 300, 40, 20); ctx.fill();
     ctx.fillStyle = '#4a3a30'; ctx.font = '700 14px system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('누른 채 천을 끌어서 선을 바늘 밑으로 보내세요', W / 2, H - 54);
+    ctx.fillText('천이 저절로 밀려가요! 끌어서 선을 바늘 밑에 맞추세요', W / 2, H - 54);
   }
 }
 
@@ -418,7 +444,8 @@ requestAnimationFrame(loop);
 window.__game = {
   get state() { return state; }, get level() { return level; }, get runScore() { return runScore; },
   get path() { return path; }, get prog() { return prog; }, get tol() { return tol; },
-  get off() { return { x: off.x, y: off.y }; }, get stitchCount() { return stitches.length; }, get needle() { return needle(); },
+  get off() { return { x: off.x, y: off.y }; }, get stitchCount() { return stitches.length; }, get offTrack() { return offTrack; },
+  get steer() { const { best, q } = nearest(); return { dx: q.x - path[best].x, dy: q.y - path[best].y }; }, get needle() { return needle(); },
 };
 
 if ('serviceWorker' in navigator) {
