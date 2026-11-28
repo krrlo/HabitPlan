@@ -31,7 +31,7 @@ function friendly(err) {
   return raw ? `오류: ${raw}` : '알 수 없는 오류가 났어요.';
 }
 
-async function call(path, { method = 'GET', body, token, headers = {} } = {}) {
+async function call(path, { method = 'GET', body, token, headers = {}, keepalive = false } = {}) {
   if (!configured) throw new Error('서버 설정이 아직 안 됐어요.');
   let res;
   try {
@@ -45,6 +45,7 @@ async function call(path, { method = 'GET', body, token, headers = {} } = {}) {
         ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
+      keepalive,
     });
   } catch {
     throw new Error('인터넷 연결을 확인해주세요.');
@@ -161,12 +162,23 @@ export function meta() {
   const s = readSession();
   return (s && s.user && s.user.user_metadata) || {};
 }
-export async function saveMeta(data) {
+function keepUser(d) {
+  const cur = readSession();
+  if (cur && d && d.id) { try { localStorage.setItem(KEY, JSON.stringify({ ...cur, user: d })); } catch {} }   // 화면 갱신 알림 없이 조용히 저장
+}
+export async function saveMeta(data, { keepalive = false } = {}) {
   const token = await freshToken();
   if (!token) throw new Error('로그인이 만료됐어요.');
-  const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data } });
-  const cur = readSession();
-  if (cur) { try { localStorage.setItem(KEY, JSON.stringify({ ...cur, user: d })); } catch {} }   // 화면 갱신 알림 없이 조용히 저장
+  const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data }, keepalive });
+  keepUser(d);
+  return d;
+}
+// 서버에 있는 최신 계정 데이터를 다시 받아온다 (다른 기기에서 바꾼 것, 이 기기 저장소가 비었을 때 복구용)
+export async function refreshUser() {
+  const token = await freshToken();
+  if (!token) return null;
+  const d = await call('/auth/v1/user', { token });
+  keepUser(d);
   return d;
 }
 

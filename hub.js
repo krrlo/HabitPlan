@@ -348,15 +348,20 @@ function renderCloset() {
   const grid = $('closet-grid'); grid.textContent = '';
   let n = 0;
   for (const [id, info] of slotList(closetSlot)) {
-    if (!ownedItem(closetSlot, id, info)) continue;
+    if (!id || !ownedItem(closetSlot, id, info)) continue;
     const on = (me.look[closetSlot] || null) === id;
+    const isColor = closetSlot === 'color';
     const b = el('button', 'shop-item own' + (on ? ' on' : ''));
     b.type = 'button';
     const img = document.createElement('img'); img.alt = info.name;
     img.src = avatarURL({ ...me.look, [closetSlot]: id }, 3);
-    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', on ? '입는 중' : '입기'));
-    b.onclick = () => { profile.wear(closetSlot, id); renderCloset(); renderPanel(); };
-    grid.append(b); if (id) n++;
+    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', on ? (isColor ? '입는 중' : '입는 중 · 벗기') : '입기'));
+    // 한 번 누르면 입고, 입은 걸 다시 누르면 벗는다 (몸 색은 벗을 수 없음)
+    b.onclick = () => {
+      if (on && isColor) return;
+      profile.wear(closetSlot, on ? null : id); renderCloset(); renderPanel();
+    };
+    grid.append(b); n++;
   }
   if (!n && closetSlot !== 'color') grid.append(el('p', 'hint empty', '아직 이 칸에 산 물건이 없어요. 상점에서 골라보세요!'));
 }
@@ -368,7 +373,10 @@ for (const b of $('closet-tabs').children) b.onclick = () => { closetSlot = b.da
 $('open-ana').onclick = () => { renderAnalysis($('ana-body')); $('ana').hidden = false; };
 for (const b of $('shop-tabs').children) b.onclick = () => { shopSlot = b.dataset.slot; renderShop(); };
 renderPanel();
-backend.onAuthChange(() => renderPanel());
+// 로그인 상태면 서버의 최신 옷장/코인을 받아와서 다시 그린다 (재배포·새 기기·저장소 초기화 후에도 유지)
+const resync = () => profile.syncFromServer().then(ok => { if (!ok) return; renderPanel(); if (!$('closet').hidden) renderCloset(); if (!$('shop').hidden) renderShop(); });
+resync();
+backend.onAuthChange(u => { renderPanel(); if (u) resync(); });
 
 // ---------- 움직이는 우주 배경 ----------
 {

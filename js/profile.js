@@ -14,29 +14,56 @@ function normalize(p) {
   return { ...f, ...p, look: { ...f.look, ...(p.look || {}) }, stats: p.stats || {}, mystery: { ...f.mystery, ...(p.mystery || {}) }, owned: Array.isArray(p.owned) ? p.owned : f.owned };
 }
 
-// 불러오기: 로그인 상태면 계정 데이터 > 이 기기 데이터 > (처음이면) 게스트 데이터를 넘겨받기
+// 이 기기 데이터와 계정 데이터 합치기: 최근에 저장된 쪽을 쓰되, 산 물건은 어느 쪽에 있든 잃지 않는다
+function merge(local, remote) {
+  if (!remote) return local;
+  if (!local) return remote;
+  const [newer, older] = (remote.t || 0) >= (local.t || 0) ? [remote, local] : [local, remote];
+  return { ...newer, owned: [...new Set([...(newer.owned || []), ...(older.owned || [])])] };
+}
+
+// 불러오기: 로그인 상태면 이 기기 데이터 + 계정 데이터를 합친다 (처음이면 게스트 데이터를 넘겨받기)
 export function load() {
   const u = backend.configured && backend.user();
   let p = readLocal(keyFor());
   if (u) {
-    const remote = backend.meta().gp;
-    if (remote && (!p || (remote.t || 0) >= (p.t || 0))) p = remote;
     if (!p) {
       const guest = readLocal(`${LKEY}:guest`);
-      if (guest && (guest.coins || Object.keys(guest.stats || {}).length)) { p = guest; try { localStorage.removeItem(`${LKEY}:guest`); } catch {} }
+      if (guest && (guest.coins || guest.owned?.length > 2 || Object.keys(guest.stats || {}).length)) { p = guest; try { localStorage.removeItem(`${LKEY}:guest`); } catch {} }
     }
+    p = merge(p, backend.meta().gp);
   }
   return normalize(p);
 }
 
-let syncTimer = null;
+// 계정 저장: 잠깐 모았다가 보내고, 페이지를 떠날 때는 바로 보낸다. 실패하면 다음에 다시 보낸다.
+let syncTimer = null, pending = null;
+function flush(keepalive = false) {
+  clearTimeout(syncTimer);
+  if (!pending || !(backend.configured && backend.user())) return;
+  const p = pending; pending = null;
+  backend.saveMeta({ gp: p }, { keepalive }).catch(() => { if (!pending) pending = p; });
+}
 export function save(p) {
   p.t = Date.now();
   try { localStorage.setItem(keyFor(), JSON.stringify(p)); } catch {}
   if (backend.configured && backend.user()) {
+    pending = p;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { backend.saveMeta({ gp: p }).catch(() => {}); }, 400);
+    syncTimer = setTimeout(flush, 400);
   }
+}
+addEventListener('pagehide', () => flush(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+
+// 서버의 최신 계정 데이터를 받아와 합치고, 이 기기에만 있던 내용은 계정에 올린다
+export async function syncFromServer() {
+  if (!(backend.configured && backend.user())) return false;
+  try { await backend.refreshUser(); } catch { return false; }
+  const p = load(), r = backend.meta().gp;
+  try { localStorage.setItem(keyFor(), JSON.stringify(p)); } catch {}
+  if (!r || (p.t || 0) > (r.t || 0) || p.owned.length !== (r.owned || []).length) save(p);
+  return true;
 }
 
 // ---------- 상점 ----------
