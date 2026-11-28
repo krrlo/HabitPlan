@@ -122,6 +122,34 @@ export async function consumeOAuthRedirect() {
   }
 }
 
+// 닉네임 바꾸기: 계정 정보를 고치고, 예전 점수 기록의 이름도 같이 바꾼다 (docs/supabase-account.sql 을 실행했을 때)
+export async function updateNickname(nickname) {
+  const nick = String(nickname || '').trim().slice(0, 12);
+  if (!nick) throw new Error('닉네임을 입력해주세요.');
+  const s = readSession();
+  const token = await freshToken();
+  if (!s || !token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
+  const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data: { nickname: nick } } });
+  writeSession({ ...readSession(), user: d });
+  try {
+    await call(`/rest/v1/scores?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } });
+  } catch {}
+  return nick;
+}
+
+// 회원탈퇴: 서버 함수가 계정과 점수를 지운다 (docs/supabase-account.sql)
+export async function deleteAccount() {
+  const token = await freshToken();
+  if (!token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
+  try {
+    await call('/rest/v1/rpc/delete_my_account', { method: 'POST', token, body: {} });
+  } catch (err) {
+    if (/delete_my_account|schema cache/i.test(err.message)) throw new Error('탈퇴 기능이 아직 켜지지 않았어요. (Supabase에 docs/supabase-account.sql 실행이 필요해요)');
+    throw err;
+  }
+  writeSession(null);
+}
+
 export function signOut() {
   const s = readSession();
   writeSession(null);

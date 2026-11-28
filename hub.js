@@ -21,11 +21,11 @@ function renderAccount() {
   if (!backend.configured) return;
   const u = backend.user();
   if (u) {
-    box.append(el('span', 'who', `👤 ${u.nickname}`));
-    const out = el('button', 'chip', '로그아웃');
-    out.type = 'button';
-    out.onclick = () => { backend.signOut(); toast('로그아웃했어요'); };
-    box.append(out);
+    const me = el('button', 'chip who', `👤 ${u.nickname}`);
+    me.type = 'button';
+    me.title = '내 정보';
+    me.onclick = openMe;
+    box.append(me);
   } else {
     const b = el('button', 'chip dark', '로그인');
     b.type = 'button';
@@ -102,6 +102,40 @@ for (const b of document.querySelectorAll('.sbtn')) {
     backend.signInWithProvider(b.dataset.provider, next && /^games\/[\w\-./]*$/.test(next) && !next.includes('..') ? next : null);
   };
 }
+// ---------- 내 정보 (닉네임 변경 / 로그아웃 / 회원탈퇴) ----------
+function openMe() {
+  const u = backend.user();
+  if (!u) return;
+  $('me-nick').value = u.nickname;
+  $('me-msg').textContent = ''; $('me-msg').className = 'msg';
+  $('me-del-box').hidden = true; $('me-del').hidden = false;
+  $('me').hidden = false;
+}
+$('me-form').onsubmit = async e => {
+  e.preventDefault();
+  const msg = $('me-msg'), btn = $('me-save');
+  msg.className = 'msg'; msg.textContent = '';
+  btn.disabled = true;
+  try {
+    const nick = await backend.updateNickname($('me-nick').value);
+    $('me-nick').value = nick;
+    msg.className = 'msg ok'; msg.textContent = '닉네임을 바꿨어요!';
+    renderAccount(); refreshBest();
+  } catch (err) { msg.textContent = err.message; }
+  btn.disabled = false;
+};
+$('me-out').onclick = () => { backend.signOut(); $('me').hidden = true; toast('로그아웃했어요'); };
+$('me-del').onclick = () => { $('me-del').hidden = true; $('me-del-box').hidden = false; };
+$('me-del-no').onclick = () => { $('me-del-box').hidden = true; $('me-del').hidden = false; };
+$('me-del-yes').onclick = async () => {
+  const msg = $('me-msg'), btn = $('me-del-yes');
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+  try {
+    await backend.deleteAccount();
+    $('me').hidden = true; toast('탈퇴했어요. 그동안 고마웠어요!');
+  } catch (err) { msg.textContent = err.message; }
+  btn.disabled = false;
+};
 $('tab-in').onclick = () => setMode('in');
 $('tab-up').onclick = () => setMode('up');
 
