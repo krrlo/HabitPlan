@@ -218,26 +218,43 @@ function thud() {
 }
 
 // ---------- 입력 ----------
+// 물총을 손으로 잡고 움직인다: 물총은 손가락을 따라가고, 물은 물총 앞쪽(위)으로 나간다
+const gun = { x: 0, y: 0, vx: 0, held: false, grabDy: 0 };
+const gunBand = () => [H * 0.5, H - 64];
+const reach = () => H * 0.4;
+function placeGun(fx, fy) {
+  const [y0, y1] = gunBand();
+  const nx = Math.max(40, Math.min(W - 40, fx));
+  gun.vx = nx - gun.x;
+  gun.x = nx; gun.y = Math.max(y0, Math.min(y1, fy));
+  pointer.x = gun.x + Math.max(-60, Math.min(60, gun.vx * 4));   // 휘두르면 물줄기가 살짝 휜다
+  pointer.y = gun.y - reach();
+}
 function setPointer(e) {
   const r = canvas.getBoundingClientRect();
   pointer.touch = e.pointerType === 'touch';
-  pointer.x = e.clientX - r.left;
-  pointer.y = e.clientY - r.top - (pointer.touch ? 46 : 0);   // 손가락에 가리지 않게 살짝 위
+  placeGun(e.clientX - r.left, e.clientY - r.top + gun.grabDy);
 }
+function onGun(x, y) { return Math.abs(x - gun.x) < 80 && y > gun.y - 70 && y < gun.y + 80; }
 canvas.addEventListener('pointerdown', e => {
   if (state !== 'play') return;
   initAudio(); if (audio && audio.state === 'suspended') audio.resume();
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (!onGun(x, y)) { missTap = 1.2; return; }          // 돼지나 빈 곳을 누르면 안 나간다
   canvas.setPointerCapture(e.pointerId);
-  pointer.down = true; setPointer(e);
+  gun.grabDy = gun.y - y;
+  pointer.down = true; gun.held = true; setPointer(e);
 });
-canvas.addEventListener('pointermove', e => { if (pointer.down || e.pointerType === 'mouse') setPointer(e); });
-const up = () => { pointer.down = false; };
+canvas.addEventListener('pointermove', e => { if (pointer.down) setPointer(e); });
+const up = () => { pointer.down = false; gun.held = false; };
+let missTap = 0;
 canvas.addEventListener('pointerup', up);
 canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- 흐름 ----------
 function startLevel() {
+  gun.x = W / 2; gun.y = H - 64;
   state = 'play';
   levelTime = 0; water = 100;
   pig.happy = 0; pig.jump = 0;
@@ -343,7 +360,12 @@ $('mute').onclick = e => {
 };
 
 // ---------- 갱신 ----------
-function nozzle() { return { x: W / 2, y: H - 64 }; }
+function streamDist(px, py) {      // 물총에서 물줄기 끝(조금 더 멀리)까지 선분과의 거리
+  const n = nozzle(), ex = pointer.x + (pointer.x - n.x) * 0.4, ey = pointer.y + (pointer.y - n.y) * 0.4;
+  const vx = ex - n.x, vy = ey - n.y, k = Math.max(0, Math.min(1, ((px - n.x) * vx + (py - n.y) * vy) / (vx * vx + vy * vy || 1)));
+  return Math.hypot(px - n.x - vx * k, py - n.y - vy * k);
+}
+function nozzle() { return { x: gun.x, y: gun.y }; }
 
 function spawnSpray(dt) {
   const n = nozzle();
@@ -513,7 +535,9 @@ function update(dt) {
   const spraying = state === 'play' && pointer.down && water > 0;
   pig.tilt = spraying ? Math.sin(t * 28) * 0.025 : Math.sin(t * 2) * 0.01;
 
-  shake = Math.max(0, shake - dt * 30); mudFlash = Math.max(0, mudFlash - dt);
+  shake = Math.max(0, shake - dt * 30); mudFlash = Math.max(0, mudFlash - dt); missTap = Math.max(0, missTap - dt);
+  if (!gun.x) { gun.x = W / 2; gun.y = H - 64; }
+  if (!pointer.down) gun.y += (H - 64 - gun.y) * Math.min(1, dt * 4);
   if (state === 'play') {
     levelTime += dt;
     if (fever > 0) { fever -= dt; water = 100; }
@@ -523,7 +547,7 @@ function update(dt) {
       const sp = splats[i];
       sp.hp -= dt * 0.08;                                    // 가만 둬도 아주 천천히 흘러내린다
       if (sp.hp <= 0) { splats.splice(i, 1); continue; }
-      if (spraying && Math.hypot(pointer.x - sp.x, pointer.y - sp.y) < sp.r * 1.1 + 16) {
+      if (spraying && streamDist(sp.x, sp.y) < sp.r * 1.1 + 16) {   // 물줄기가 지나가는 곳은 다 닦인다
         sp.hp -= dt * (fever > 0 ? 9 : 4.5);
         if (sp.hp <= 0) { splats.splice(i, 1); continue; }
       }
@@ -628,8 +652,13 @@ function drawPig() {
 
 function drawGun() {
   const n = nozzle();
-  const aim = state === 'play' && (pointer.down || pointer.touch === false)
-    ? Math.atan2(pointer.y - n.y, pointer.x - n.x) : -Math.PI / 2;
+  const aim = state === 'play' && pointer.down ? Math.atan2(pointer.y - n.y, pointer.x - n.x) : -Math.PI / 2;
+  if (state === 'play' && !pointer.down) {            // "잡아요" 표시
+    const k = Math.floor(t * 3) % 2;
+    ctx.fillStyle = k ? C.yel : C.cyan;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) ctx.fillRect(Math.round(n.x + Math.cos(a) * 62) - 3, Math.round(n.y + 10 + Math.sin(a) * 62) - 3, 6, 6);
+    ctx.font = `10px ${PX}`; ctx.textAlign = 'center'; ctx.fillText('GRAB!', n.x, n.y - 72);
+  }
   ctx.save();
   ctx.translate(n.x, n.y);
   ctx.rotate(aim);
@@ -718,7 +747,7 @@ function drawHUD() {
   pxBar(ctx, gx, gy, 28, gh, water / 100, water > 15 ? C.cyan : C.red, true);
   if (state === 'play' && left <= 7 && Math.floor(t * 4) % 2) drawTip(ctx, W, H - 136, `서둘러요! ${left}초`);
   else if (state === 'play' && water <= 0 && pointer.down) drawTip(ctx, W, H - 136, '물이 떨어졌어요! 잠깐 기다려요');
-  else if (state === 'play' && levelTime < 5 && !pointer.down) drawTip(ctx, W, H - 136, '화면을 문질러서 물을 쏘세요!');
+  else if (state === 'play' && (missTap > 0 || (levelTime < 6 && !pointer.down))) drawTip(ctx, W, H * 0.6, missTap > 0 ? '물총을 잡아야 물이 나가요!' : '물총을 꾹 누른 채 움직여요!');
 }
 
 function render() {
@@ -755,7 +784,7 @@ requestAnimationFrame(loop);
 // 개발/테스트용 훅
 window.__game = { get runScore() { return runScore; }, get state() { return state; }, get cleanPct() { return cleanPct; }, get level() { return level; },
   get ev() { return ev; }, get splats() { return splats.length; }, get splatList() { return splats.map(s => ({ x: s.x, y: s.y })); }, get item() { return item; }, pig, startLevel, startEvent,
-  forceItem: spawnItem, get fever() { return fever; }, get timeLimit() { return timeLimit(); }, setTime: v => { levelTime = v; }, setPointer: (x, y) => { pointer.x = x; pointer.y = y; pointer.down = true; } };
+  forceItem: spawnItem, get fever() { return fever; }, get timeLimit() { return timeLimit(); }, setTime: v => { levelTime = v; }, setPointer: (x, y) => { pointer.x = x; pointer.y = y; pointer.down = true; }, gun };
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('../../sw.js').catch(() => {});
