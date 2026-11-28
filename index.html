@@ -2,71 +2,45 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>습관 정원</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>꿀꿀 목욕탕</title>
+<meta name="theme-color" content="#bfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
-<div class="app">
+<canvas id="game" aria-label="돼지 씻기기 게임 화면"></canvas>
+<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
 
-  <!-- 홈 -->
-  <section id="view-home" class="view">
-    <header class="head">
-      <div class="year" id="year"></div>
-      <div class="title-row">
-        <h1>나의 루틴</h1>
-        <div class="weeknav">
-          <button type="button" id="prev" aria-label="이전 주">‹</button>
-          <button type="button" id="next" aria-label="다음 주">›</button>
-        </div>
-      </div>
-    </header>
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🐷</div>
+    <h1>꿀꿀 목욕탕</h1>
+    <p>진흙을 뒤집어쓴 돼지를<br>물총으로 깨끗이 씻겨주세요!</p>
+    <ul>
+      <li>화면을 <b>누른 채 문지르면</b> 물이 나가요</li>
+      <li>물통이 비면 잠깐 쉬어야 해요</li>
+      <li>돼지는 점점 더 빨리 움직여요</li>
+    </ul>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <div id="best" class="best"></div>
+  </div>
+</section>
 
-    <nav id="week" class="week" aria-label="주간 달력"></nav>
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🛁</div>
+    <h2>반짝반짝 깨끗해졌어요!</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <button id="next" type="button" class="btn">다음 돼지 🐖</button>
+    <button id="retry" type="button" class="btn ghost">다시 하기</button>
+  </div>
+</section>
 
-    <div class="bar">
-      <div class="counter"><span class="cbox">✓</span><span id="counter">0 / 0</span></div>
-      <button type="button" id="help" class="tool" aria-label="도움말">?</button>
-    </div>
-
-    <div id="grid" class="grid"></div>
-    <div id="home-empty" class="empty" hidden>
-      <p>아직 등록한 루틴이 없어요.</p>
-      <button type="button" id="go-manage" class="primary">루틴 만들러 가기</button>
-    </div>
-  </section>
-
-  <!-- 루틴 관리 -->
-  <section id="view-manage" class="view" hidden>
-    <header class="head">
-      <div class="year">매일 반복되는 루틴</div>
-      <div class="title-row"><h1>루틴 관리</h1></div>
-    </header>
-
-    <form id="add-form" class="addform">
-      <div class="add-top">
-        <button type="button" id="new-icon" class="icon-btn" aria-label="아이콘 선택">✨</button>
-        <input id="habit-name" type="text" placeholder="새 루틴 이름 (예: 물 2L 마시기)" maxlength="24" autocomplete="off" required>
-        <button type="submit" class="primary">추가</button>
-      </div>
-      <div id="new-picker" class="picker" hidden></div>
-    </form>
-
-    <ul id="manage-list" class="mlist"></ul>
-    <p id="manage-empty" class="muted" hidden>위에서 첫 루틴을 추가해보세요.</p>
-    <p class="muted foot">여기서 등록한 루틴은 홈 화면에 매일 똑같이 나타나요.</p>
-  </section>
-</div>
-
-<nav class="tabbar" aria-label="메뉴">
-  <button type="button" id="tab-home" class="tab on"><span>🏠</span>홈</button>
-  <button type="button" id="tab-manage" class="tab"><span>📝</span>루틴 관리</button>
-</nav>
-<div id="toast" role="status"></div>
-<script type="module" src="app.js?v=6"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
