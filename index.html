@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="hub.css?v=14">
-<link rel="stylesheet" href="retro.css?v=8">
+<link rel="stylesheet" href="retro.css?v=9">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -26,18 +26,27 @@
 </header>
 <div class="wrap">
   <p id="notice" class="notice" hidden>서버 설정 전이라 로그인과 랭킹은 아직 꺼져 있어요. 게임은 그대로 즐길 수 있어요.</p>
-  <section class="mypanel" id="mypanel">
-    <canvas id="avatar" width="192" height="192" aria-label="내 캐릭터"></canvas>
-    <div class="mp-info">
-      <div class="mp-tag">MY CHARACTER</div>
-      <div class="mp-name" id="mp-name">게스트</div>
-      <div class="mp-coins">🪙 <b id="mp-coins">0</b> 코인</div>
-      <div class="mp-type" id="mp-type"></div>
-      <div class="btns"><button type="button" id="open-shop" class="play">상점</button><button type="button" id="open-ana" class="rankbtn">능력 분석</button></div>
+  <section class="zone zone-me" aria-label="내 캐릭터">
+    <h2 class="zone-h"><i>P1</i><span>내 캐릭터</span><small>MY PLAYER</small></h2>
+    <div class="mypanel" id="mypanel">
+      <div class="mp-top">
+        <canvas id="avatar" width="192" height="192" aria-label="내 캐릭터"></canvas>
+        <div class="mp-info">
+          <div class="mp-tag">PLAYER 1</div>
+          <div class="mp-name" id="mp-name">게스트</div>
+          <div class="mp-coins">🪙 <b id="mp-coins">0</b> 코인</div>
+          <div class="mp-type" id="mp-type"></div>
+        </div>
+      </div>
+      <div class="mp-stats"><span><b id="mp-plays">0</b>플레이</span><span><b id="mp-clears">0</b>클리어</span><span><b id="mp-best">0</b>최고 LV</span></div>
+      <div class="btns"><button type="button" id="open-shop" class="play">🛍 상점</button><button type="button" id="open-ana" class="rankbtn">📊 능력 분석</button></div>
     </div>
   </section>
-  <p class="sub"><b>SELECT GAME</b></p>
-  <main id="list" class="list"></main>
+  <div class="zone-gap" aria-hidden="true"><span>▼ ▼ ▼</span></div>
+  <section class="zone zone-games" aria-label="게임 목록">
+    <h2 class="zone-h"><i>▶</i><span>게임 고르기</span><small>SELECT GAME</small></h2>
+    <main id="list" class="list"></main>
+  </section>
 </div>
 
 <!-- 로그인 / 회원가입 -->
@@ -134,6 +143,6 @@
 </div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=19"></script>
+<script type="module" src="hub.js?v=20"></script>
 </body>
 </html>

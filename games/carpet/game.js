@@ -21,6 +21,11 @@ let startSum = 1, cleanPct = 0, probeTimer = 0;
 let bag = 0, emptying = 0, turbo = 0, shake = 0;
 let cat = null, catTimer = 4, item = null, itemTimer = 10;
 const spills = [], pops = [];
+let combo = 0, comboT = 0, bestCombo = 0, found = 0, ufo = null, ufoTimer = 12;
+let treasure = new Uint8Array(0), nap = new Float32Array(0), napDirty = true;
+const RS = 8;                            // 카페트 털 표현용: 한 칸을 8x8 도트로
+const napC = document.createElement('canvas'), nctx = napC.getContext('2d');
+const TREASURE = { 1: { e: '🪙', v: 10, txt: '+10 코인!' }, 2: { e: '💎', v: 30, txt: '보석! +30 코인' }, 3: { e: '🧦', v: 0, txt: '양말…? 누구 거야' }, 4: { e: '🔑', v: 15, txt: '열쇠 발견! +15 코인' } };
 const pointer = { x: 0, y: 0, px: 0, py: 0, down: false, touch: false, moved: 0, seen: false };
 const rug = document.createElement('canvas'), rctx = rug.getContext('2d');
 const dirtC = document.createElement('canvas'), dctx = dirtC.getContext('2d');
@@ -45,37 +50,60 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-// ---------- 카페트 무늬 (픽셀 페르시안 러그, 우주 버전) ----------
+// ---------- 카페트: 단색 털 카페트 (얼룩이 잘 보이게 무늬 없이, 털결만) ----------
+const RUGS = [
+  { base: '#e6d8bc', edge: '#8a6a4a', line: '#c4ab84' },   // 크림 울
+  { base: '#bccaa6', edge: '#55684a', line: '#9aae86' },   // 세이지
+  { base: '#b3c4d6', edge: '#4a5f7e', line: '#90a6c0' },   // 더스티 블루
+  { base: '#e6c0b4', edge: '#93594e', line: '#cf9e92' },   // 로즈
+];
 function makeRug() {
-  const w = COLS * SUB, h = rows * SUB;
-  rug.width = dirtC.width = w; rug.height = dirtC.height = h;
+  const w = COLS * RS, h = rows * RS;
+  rug.width = napC.width = w; rug.height = napC.height = h;
+  dirtC.width = COLS * SUB; dirtC.height = rows * SUB;
+  nap = new Float32Array(w * h); napDirty = true;
   const img = rctx.createImageData(w, h);
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const pal = [['#241a5e', '#ff4fd8', '#5ef2ff', '#ffe14d', '#1a1347'], ['#3a1450', '#5ef2ff', '#ffe14d', '#7dff8a', '#260d36'],
-    ['#123a4a', '#ffe14d', '#ff4fd8', '#5ef2ff', '#0b2633']][(level - 1) % 3].map(hex);
-  const cxm = w / 2, cym = h / 2;
+  const P = RUGS[(level - 1) % RUGS.length], base = hex(P.base), edge = hex(P.edge), line = hex(P.line);
+  // 털결: 위아래로 이어지는 잔결 + 뭉친 털(덩어리 노이즈)
+  const clump = [], cw = Math.ceil(w / 6) + 2, ch = Math.ceil(h / 6) + 2;
+  for (let i = 0; i < cw * ch; i++) clump.push(Math.random());
+  const cl = (x, y) => { const gx = x / 6, gy = y / 6, x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, g = (a, b) => clump[b * cw + a];
+    return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy; };
+  const prev = new Float32Array(w);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const e = Math.min(x, y, w - 1 - x, h - 1 - y);
-    let c = pal[0];
-    if (e < 2) c = pal[4];
-    else if (e < 4) c = pal[1];
-    else if (e < 6) c = (x + y) % 4 < 2 ? pal[2] : pal[4];
-    else if (e < 7) c = pal[1];
-    else {
-      const dx = Math.abs(x - cxm), dy = Math.abs(y - cym);
-      const md = dx + dy * 0.8;
-      if (md < 10) c = md < 4 ? pal[3] : md < 7 ? pal[1] : pal[2];      // 가운데 메달
-      else {
-        const px = (x - 7) % 12, py = (y - 7) % 12;                       // 다이아몬드 무늬
-        const d = Math.abs(px - 6) + Math.abs(py - 6);
-        if (d === 4) c = pal[2]; else if (d < 2) c = pal[3];
-        else if ((x + y) % 7 === 0 && d > 6) c = pal[4];
-      }
-    }
+    const fib = prev[x] = prev[x] * 0.55 + (Math.random() - 0.5) * 0.45;
+    let c = base;
+    if (e < 4) c = edge; else if (e === 6) c = line;
+    const k = 1 + fib * 0.16 + (cl(x, y) - 0.5) * 0.12 + (Math.random() < 0.012 ? -0.18 : 0);
     const i = (y * w + x) * 4;
-    img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    img.data[i] = Math.min(255, c[0] * k); img.data[i + 1] = Math.min(255, c[1] * k); img.data[i + 2] = Math.min(255, c[2] * k); img.data[i + 3] = 255;
   }
   rctx.putImageData(img, 0, 0);
+}
+// 청소기가 지나간 자리에 털결 줄무늬가 남는다 (진짜 청소기 자국처럼)
+function brushNap(bx, by, dx, dy, R) {
+  if (!(Math.abs(dx) + Math.abs(dy) >= 0.5)) return;      // 처음 누른 순간(NaN)이나 멈춰 있을 땐 그대로
+  const w = COLS * RS, h = rows * RS, sc = RS / cs;
+  const dir = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 1 : -1) : (dx < 0 ? 0.6 : -0.6);
+  const px = (bx - cx0) * sc, py = (by - cy0) * sc, pr = R * 0.8 * sc;
+  for (let y = Math.max(0, Math.floor(py - pr)); y <= Math.min(h - 1, Math.ceil(py + pr)); y++)
+    for (let x = Math.max(0, Math.floor(px - pr)); x <= Math.min(w - 1, Math.ceil(px + pr)); x++) {
+      if (Math.abs(x - px) > pr * 0.95 || Math.abs(y - py) > pr * 0.5) continue;   // 청소기 머리 모양(가로로 넓은 직사각형)
+      const i = y * w + x; nap[i] += (dir - nap[i]) * 0.5;
+    }
+  napDirty = true;
+}
+function paintNap() {
+  if (!napDirty) return; napDirty = false;
+  const w = COLS * RS, h = rows * RS, img = nctx.createImageData(w, h), d = img.data;
+  for (let i = 0; i < nap.length; i++) {
+    const v = nap[i]; if (Math.abs(v) < 0.03) continue;
+    const p = i * 4, c = v > 0 ? 255 : 30;
+    d[p] = c; d[p + 1] = c; d[p + 2] = c; d[p + 3] = Math.min(95, Math.abs(v) * 95);
+  }
+  nctx.putImageData(img, 0, 0);
 }
 
 // ---------- 얼룩 ----------
@@ -108,26 +136,43 @@ function makeDirt() {
     dirt[idx(c, r)] = 1.2; kind[idx(c, r)] = 2;
     spills.push({ i: idx(c, r), left: 5 + level, timer: 1 + R() });
   }
+  treasure = new Uint8Array(n);       // 큰 흙 얼룩 밑에 보물이 숨어 있다
+  const muddy = []; for (let i = 0; i < n; i++) if (kind[i] === 1 && dirt[i] > 0.7) muddy.push(i);
+  for (let k = 0; k < Math.min(3 + (level > 3 ? 1 : 0), muddy.length); k++) {
+    const i = muddy.splice((R() * muddy.length) | 0, 1)[0];
+    const roll = R(); treasure[i] = roll < 0.12 ? 2 : roll < 0.3 ? 3 : roll < 0.45 ? 4 : 1;
+  }
   startSum = Math.max(1, sumDirt());
   cleanPct = 0;
 }
 const sumDirt = () => { let s = 0; for (let i = 0; i < dirt.length; i++) s += Math.min(dirt[i], 1) * (kind[i] === 3 ? 2.5 : 1); return s; };
 
 function paintDirt() {
+  // 칸 사이를 부드럽게 이어서(쌍선형 보간) 네모 블록이 아니라 번진 얼룩처럼 보이게
   const w = COLS * SUB, h = rows * SUB;
   const img = dctx.createImageData(w, h), d = img.data;
-  const COL = { 1: [[107, 68, 35], [138, 93, 54], [84, 52, 26]], 2: [[150, 60, 200], [190, 90, 230], [110, 40, 160]], 3: [[255, 120, 200], [255, 170, 225], [210, 70, 160]] };
-  for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) {
-    const i = idx(c, r), v = dirt[i];
-    if (v <= 0.02) continue;
-    const pal = COL[kind[i]] || COL[1];
-    const cover = kind[i] === 3 ? Math.min(1, 0.55 + v * 0.25) : Math.min(1, v) * 0.95 + 0.05;
-    for (let sy = 0; sy < SUB; sy++) for (let sx = 0; sx < SUB; sx++) {
-      const nz = noise[i * 16 + sy * 4 + sx];
-      if (nz > cover) continue;
-      const col = pal[(nz * 7 | 0) % 3];
-      const p = ((r * SUB + sy) * w + c * SUB + sx) * 4;
-      d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = 240;
+  const COL = { 1: [[86, 54, 28], [112, 74, 40], [64, 40, 20]], 2: [[128, 28, 120], [160, 44, 150], [96, 18, 92]], 3: [[255, 64, 196], [255, 130, 220], [214, 30, 150]] };
+  const val = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= rows) ? 0 : (kind[idx(c, r)] === 3 ? 0 : Math.min(1, dirt[idx(c, r)]));
+  for (let Y = 0; Y < h; Y++) {
+    const gy = (Y + 0.5) / SUB - 0.5, r0 = Math.floor(gy), fy = gy - r0;
+    for (let X = 0; X < w; X++) {
+      const c = (X / SUB) | 0, r = (Y / SUB) | 0, i = idx(c, r);
+      const nz = noise[i * 16 + (Y % SUB) * 4 + (X % SUB)];
+      const p = (Y * w + X) * 4;
+      if (kind[i] === 3 && dirt[i] > 0.02) {          // 껌: 칸 그대로, 모서리만 깎기
+        const ex = X % SUB, ey = Y % SUB;
+        if ((ex === 0 || ex === SUB - 1) && (ey === 0 || ey === SUB - 1)) continue;
+        if (nz > Math.min(1, 0.75 + dirt[i] * 0.2)) continue;
+        const col = COL[3][(nz * 7 | 0) % 3]; d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = 250; continue;
+      }
+      const gx = (X + 0.5) / SUB - 0.5, c0 = Math.floor(gx), fx = gx - c0;
+      const v = (val(c0, r0) * (1 - fx) + val(c0 + 1, r0) * fx) * (1 - fy) + (val(c0, r0 + 1) * (1 - fx) + val(c0 + 1, r0 + 1) * fx) * fy;
+      if (v < 0.04 || v * 1.35 < 0.18 + nz * 0.55) continue;
+      // 색은 가장 진한 이웃 칸의 종류를 따른다
+      let best = 0, k = 1;
+      for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const vv = val(c0 + dc, r0 + dr); if (vv > best) { best = vv; k = kind[idx(Math.min(COLS - 1, Math.max(0, c0 + dc)), Math.min(rows - 1, Math.max(0, r0 + dr)))] || 1; } }
+      const col = COL[k][(nz * 7 | 0) % 3];
+      d[p] = col[0]; d[p + 1] = col[1]; d[p + 2] = col[2]; d[p + 3] = Math.round(170 + Math.min(1, v) * 80);
     }
   }
   dctx.putImageData(img, 0, 0);
@@ -237,6 +282,7 @@ function emptyBag() { emptying = 0.6; blip(); pop('먼지통 비움!', 80, H - 1
 function startLevel() {
   state = 'play';
   levelTime = 0; bag = 0; emptying = 0; turbo = 0; bonus = 0; shake = 0;
+  combo = 0; comboT = 0; bestCombo = 0; found = 0; ufo = null; ufoTimer = Math.max(6, 13 - level);
   rows = Math.max(12, Math.min(30, Math.floor((H - 216) / ((W - 28) / COLS))));
   fit(); makeRug(); makeDirt();
   cat = null; catTimer = Math.max(2, 5 - level * 0.3); item = null; itemTimer = 7 + Math.random() * 5;
@@ -258,7 +304,8 @@ function finishLevel() {
   $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 다 닦았어요!`;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
   const coins = profile.record('carpet', { cleared: true, level, time: levelTime, par, timeLeft: timeLimit() - levelTime, acc: undefined, gain });
-  $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
+  if (found) profile.addCoins(found);
+  $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins + found} 코인 🪙${found ? ` (보물 ${found})` : ''}</small><small>최고 콤보 ${bestCombo}</small>`);
   showVs();
   recordScore();
   for (let i = 0; i < 20; i++) pops.push({ k: 'e', e: '✨', x: cx0 + Math.random() * COLS * cs, y: cy0 + Math.random() * rows * cs, vx: 0, vy: -40, life: 1.2 + Math.random() });
@@ -273,6 +320,7 @@ function gameOver() {
   $('clear-msg').textContent = `Lv.${level}에서 시간이 다 됐어요. 고양이가 이겼어요 😼`;
   $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
   profile.record('carpet', { cleared: false, level });
+  if (found) { profile.addCoins(found); $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">찾은 보물 +${found} 코인 🪙</small>`); }
   showVs();
   $('next').hidden = true;
   if (runScore > 0) recordScore(); else $('rec').textContent = '';
@@ -312,7 +360,86 @@ $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) { level = 1; runScore = 0; over = false; } startLevel(); };
 $('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; if (muted) vacVol(0); };
 
-function pop(txt, x, y, c = '#fff', size = 20) { pops.push({ k: 't', txt, x, y, vx: 0, vy: -45, life: 1.1, c, size }); }
+function pop(txt, x, y, c = '#fff', size = 20) { x = Math.max(txt.length * size * 0.32 + 8, Math.min(W - txt.length * size * 0.32 - 8, x)); pops.push({ k: 't', txt, x, y, vx: 0, vy: -45, life: 1.1, c, size }); }
+
+// ---------- 콤보 / 보물 / UFO ----------
+const brushPrev = { x: NaN, y: NaN };
+function cellCleaned(i, x, y) {
+  combo++; comboT = 0.9; bestCombo = Math.max(bestCombo, combo);
+  bonus += 4 * Math.min(combo, 60);
+  if (combo % 10 === 0) { pop(`${combo} COMBO!`, x, y - 24, [C.cyan, C.mag, C.yel][(combo / 10) % 3], 22 + Math.min(combo, 40) / 4); blip(); }
+  if (combo === 30 && turbo <= 0) { turbo = 4; pop('FEVER! 자동 터보', W / 2, H * 0.45, C.yel, 30); shake = 6; }
+  const tr = treasure[i];
+  if (tr) {
+    treasure[i] = 0;
+    const T = TREASURE[tr];
+    found += T.v; bonus += T.v * 10;
+    pops.push({ k: 'e', e: T.e, x, y, vx: 0, vy: -70, life: 1.6, big: true });
+    pop(T.txt, x, y - 40, tr === 3 ? C.dim : C.yel, 20);
+    tone([[0, 880, 880, 0.08], [0.08, 1320, 1320, 0.2]], 'square', 0.14);
+  }
+}
+const UFO_R = () => cs * 2.3;
+function updateUfo(dt, bx, by, cleaning) {
+  if (!ufo) {
+    ufoTimer -= dt;
+    if (ufoTimer <= 0) ufo = { c: 2 + Math.random() * (COLS - 4), r: 2 + Math.random() * (rows - 4), phase: 'in', k: 0, side: Math.random() < 0.5 ? -1 : 1 };
+    return;
+  }
+  ufo.k += dt;
+  if (ufo.phase === 'in' && ufo.k > 0.7) { ufo.phase = 'aim'; ufo.k = 0; }
+  else if (ufo.phase === 'aim' && ufo.k > Math.max(1.1, 1.8 - level * 0.06)) { ufo.phase = 'drop'; ufo.k = 0; }
+  else if (ufo.phase === 'drop' && ufo.k > 0.32) {
+    const x = cx0 + ufo.c * cs, y = cy0 + ufo.r * cs;
+    if (cleaning && Math.hypot(bx - x, by - y) < UFO_R() + cs * 0.5) {          // 떨어지는 흙폭탄을 청소기로 받으면!
+      bonus += 200; pop('꿀꺽! 흙폭탄 흡입 +200', x, y - 30, C.lime, 20); blip();
+    } else {
+      stain(ufo.c, ufo.r, 2.4 + Math.min(level, 8) * 0.12, 1, 1.15);
+      startSum += 6; shake = 10; pop('퍽!', x, y - 20, '#c98a4a', 30);
+      for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; pops.push({ k: 'd', x, y, tx: x + Math.cos(a) * cs * 3, ty: y + Math.sin(a) * cs * 3, life: 0.35, c: '#704a28' }); }
+    }
+    ufo.phase = 'out'; ufo.k = 0;
+  } else if (ufo.phase === 'out' && ufo.k > 0.8) { ufo = null; ufoTimer = Math.max(4.5, 11 - level * 0.7) + Math.random() * 3; }
+}
+function drawUfo() {
+  if (!ufo) return;
+  const x = cx0 + ufo.c * cs, y = cy0 + ufo.r * cs, R = UFO_R();
+  if (ufo.phase === 'aim' || ufo.phase === 'drop') {       // 떨어질 자리 그림자
+    const blink = Math.floor(t * (ufo.phase === 'drop' ? 20 : 8)) % 2;
+    ctx.fillStyle = blink ? 'rgba(40,20,10,.38)' : 'rgba(40,20,10,.22)';
+    ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.red;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) ctx.fillRect(Math.round(x + Math.cos(a) * R) - 2, Math.round(y + Math.sin(a) * R * 0.7) - 2, 4, 4);
+  }
+  let ux = x, uy = y - cs * 5;
+  if (ufo.phase === 'in') { const k = 1 - ufo.k / 0.7; ux += ufo.side * W * k; uy -= k * 60; }
+  if (ufo.phase === 'out') { const k = ufo.k / 0.8; ux -= ufo.side * W * k; uy -= k * 80; }
+  ux += Math.sin(t * 5) * 4;
+  if (ufo.phase === 'aim') { ctx.fillStyle = 'rgba(126,255,138,.18)'; ctx.beginPath(); ctx.moveTo(ux - 10, uy + 10); ctx.lineTo(ux + 10, uy + 10); ctx.lineTo(x + R, y); ctx.lineTo(x - R, y); ctx.fill(); }
+  if (ufo.phase === 'drop') { const k = ufo.k / 0.32; ctx.fillStyle = '#5a3a1e'; ctx.fillRect(Math.round(ux + (x - ux) * k) - 6, Math.round(uy + (y - uy) * k) - 6, 12, 12); }
+  drawEmoji(ctx, '🛸', ux, uy, cs * 3.4, 14);
+}
+function drawCombo() {
+  if (state !== 'play' || combo < 3) return;
+  const x = W - 18, y = 112, s = 12 + Math.min(combo, 40) / 5;
+  pxBox(ctx, x - 92, y - s - 4, 100, s * 2 + 30, 'rgba(7,6,26,.85)', C.mag, 3);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(s)}px ${PX}`;
+  ctx.fillStyle = '#07061a'; ctx.fillText(`x${combo}`, x + 2, y + 2);
+  ctx.fillStyle = [C.cyan, C.mag, C.yel][Math.floor(t * 8) % 3]; ctx.fillText(`x${combo}`, x, y);
+  ctx.font = `8px ${PX}`; ctx.fillStyle = C.ink; ctx.fillText('COMBO', x, y + s);
+  pxBar(ctx, x - 70, y + s + 10, 70, 6, Math.max(0, comboT / 0.9), C.mag);
+}
+function drawTreasureGlints() {
+  if (state !== 'play') return;
+  for (let i = 0; i < treasure.length; i++) {
+    if (!treasure[i] || dirt[i] < 0.05) continue;
+    const ph = (t * 0.7 + i * 0.37) % 3;
+    if (ph > 0.35) continue;                      // 가끔 반짝: 여기 뭔가 있다!
+    const x = cx0 + (i % COLS + 0.5) * cs, y = cy0 + (((i / COLS) | 0) + 0.5) * cs, k = Math.sin(ph / 0.35 * Math.PI) * cs * 0.6;
+    ctx.fillStyle = '#fff6a0';
+    ctx.fillRect(Math.round(x - 1), Math.round(y - k), 3, Math.round(k * 2)); ctx.fillRect(Math.round(x - k), Math.round(y - 1), Math.round(k * 2), 3);
+  }
+}
 
 // ---------- 갱신 ----------
 function update(dt) {
@@ -322,6 +449,8 @@ function update(dt) {
   const moved = Math.min(80, Math.hypot(pointer.x - pointer.px, pointer.y - pointer.py));
   pointer.px = pointer.x; pointer.py = pointer.y;
   const cleaning = state === 'play' && pointer.down && emptying <= 0 && bag < 100;
+  const lastBX = brushPrev.x, lastBY = brushPrev.y; brushPrev.x = bx; brushPrev.y = by;
+  if (!pointer.down) { brushPrev.x = NaN; }
 
   if (state === 'play') {
     levelTime += dt;
@@ -346,6 +475,7 @@ function update(dt) {
         got += (Math.min(before, 1) - Math.min(dirt[i], 1)) * (kind[i] === 3 ? 2.5 : 1);
         if (before > 0.05 && dirt[i] <= 0.05) {
           dirt[i] = 0;
+          cellCleaned(i, cx0 + (c + 0.5) * cs, cy0 + (r + 0.5) * cs);
           if (Math.random() < 0.18) pops.push({ k: 'e', e: '✨', x: cx0 + (c + 0.5) * cs, y: cy0 + (r + 0.5) * cs, vx: 0, vy: -30, life: 0.6 });
           if (kind[i] === 3) pop('껌 제거!', cx0 + (c + 0.5) * cs, cy0 + r * cs, C.mag, 16);
         }
@@ -354,6 +484,7 @@ function update(dt) {
           pops.push({ k: 'd', x: bx + Math.cos(a) * rr, y: by + Math.sin(a) * rr, tx: bx, ty: by, life: 0.25, c: kind[i] === 2 ? '#be5ae6' : kind[i] === 3 ? '#ff9ad8' : '#8a5d36' });
         }
       }
+      brushNap(bx, by, bx - lastBX, by - lastBY, R);
       if (turbo <= 0) bag = Math.min(100, bag + got / startSum * 100 * 2.6);
       if (bag >= 100 && got > 0) shake = 3;
     }
@@ -384,6 +515,8 @@ function update(dt) {
         pop('TURBO!', ix, iy, C.yel, 30); blip();
       }
     }
+    comboT -= dt; if (comboT <= 0 && combo) { if (combo >= 8) pop(`콤보 ${combo} 끝!`, W / 2, 150, C.dim, 16); combo = 0; }
+    updateUfo(dt, bx, by, cleaning);
     probeTimer -= dt;
     if (probeTimer <= 0) {
       probeTimer = 0.2;
@@ -411,10 +544,14 @@ function drawCarpet() {
   const w = COLS * cs, h = rows * cs;
   // 그림자 + 술 장식
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(cx0 + 8, cy0 + 10, w, h);
-  ctx.fillStyle = '#eae6ff';
-  for (let x = cx0 + 4; x < cx0 + w - 4; x += 8) { ctx.fillRect(x, cy0 - 10, 3, 10); ctx.fillRect(x, cy0 + h, 3, 10); }
+  for (let x = cx0 + 3, k = 0; x < cx0 + w - 3; x += 5, k++) {       // 술 장식 (살짝 들쭉날쭉)
+    ctx.fillStyle = k % 3 ? '#efe6d2' : '#d8ccb2';
+    const l = 8 + ((k * 7) % 4);
+    ctx.fillRect(x, cy0 - l, 2, l); ctx.fillRect(x, cy0 + h, 2, l);
+  }
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(rug, cx0, cy0, w, h);
+  paintNap(); ctx.drawImage(napC, cx0, cy0, w, h);
   paintDirt();
   ctx.drawImage(dirtC, cx0, cy0, w, h);
   ctx.imageSmoothingEnabled = true;
@@ -451,7 +588,7 @@ function drawBrush() {
 function drawPops() {
   for (const p of pops) {
     if (p.k === 'd') { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 4); }
-    else if (p.k === 'e') { ctx.globalAlpha = Math.min(1, p.life * 2); drawEmoji(ctx, p.e, p.x, p.y, 22, 10); ctx.globalAlpha = 1; }
+    else if (p.k === 'e') { ctx.globalAlpha = Math.min(1, p.life * 2); drawEmoji(ctx, p.e, p.x, p.y, p.big ? 40 : 22, p.big ? 14 : 10); ctx.globalAlpha = 1; }
     else {
       ctx.globalAlpha = Math.min(1, p.life * 2);
       ctx.font = `${p.size}px DotGothic16,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -495,12 +632,15 @@ function render() {
     ctx.fillRect(Math.round(ix - cs * 1.2), Math.round(iy - cs * 1.2), Math.round(cs * 2.4), Math.round(cs * 2.4));
     drawEmoji(ctx, '🧴', ix, iy, cs * 2.2, 12);
   }
+  drawTreasureGlints();
   drawCat();
+  drawUfo();
   drawPops();
   drawBrush();
   ctx.restore();
   if (turbo > 0) { ctx.strokeStyle = [C.cyan, C.mag, C.yel][Math.floor(t * 10) % 3]; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); }
   drawHUD();
+  drawCombo();
 }
 
 let last = performance.now();
@@ -523,6 +663,9 @@ window.__game = {
   dirtyCells() { const out = []; for (let i = 0; i < dirt.length; i++) if (dirt[i] > 0.05) out.push({ c: i % COLS, r: (i / COLS) | 0, k: kind[i] }); return out; },
   spawnCat, startLevel, setTime: v => { levelTime = v; }, setBag: v => { bag = v; },
   dropItem: () => { item = { c: COLS / 2, r: rows / 2, life: 6 }; },
+  get combo() { return combo; }, get bestCombo() { return bestCombo; }, get found() { return found; }, get ufo() { return ufo; },
+  treasures() { const out = []; for (let i = 0; i < treasure.length; i++) if (treasure[i]) out.push({ c: i % COLS, r: (i / COLS) | 0, t: treasure[i] }); return out; },
+  spawnUfo: (c, r) => { ufo = { c: c ?? COLS / 2, r: r ?? rows / 2, phase: 'aim', k: 0, side: 1 }; },
 };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});

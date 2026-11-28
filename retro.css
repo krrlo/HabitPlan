@@ -129,17 +129,40 @@ b{font-weight:400;color:var(--yel)}
 .chip.out{--c:var(--dim);color:var(--dim)}
 .account{flex-wrap:wrap;justify-content:flex-end}
 
-/* ----- 내 캐릭터 패널 ----- */
-.mypanel{--c:var(--cyan);display:flex;gap:14px;align-items:center;margin:0 3px 30px;padding:12px;background:linear-gradient(160deg,rgba(26,20,80,.88),rgba(14,11,46,.9));
-  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c)}
-#avatar{width:132px;height:132px;flex:none;image-rendering:pixelated;background:radial-gradient(circle at 50% 45%,rgba(94,242,255,.18),transparent 65%)}
+/* ----- 구역: 내 캐릭터 / 게임 목록 ----- */
+.zone{position:relative;margin:0 3px}
+.zone-h{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:1.05rem;font-weight:400}
+.zone-h i{font-style:normal;font-family:var(--px);font-size:10px;color:#07061a;background:var(--zc);padding:6px 7px}
+.zone-h span{color:var(--ink)}
+.zone-h small{margin-left:auto;font-family:var(--px);font-size:8px;color:var(--zc);letter-spacing:.08em}
+.zone-h::after{content:"";display:none}
+.zone-me{--zc:var(--yel)}
+.zone-games{--zc:var(--mag)}
+.zone-games .zone-h{padding-bottom:12px;box-shadow:0 3px 0 0 var(--mag)}
+.zone-gap{display:flex;align-items:center;gap:12px;margin:30px 0 26px;color:var(--dim);font-family:var(--px);font-size:8px;letter-spacing:.3em}
+.zone-gap::before,.zone-gap::after{content:"";flex:1;height:3px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+
+/* 내 캐릭터 카드: 노란 테두리의 '플레이어 카드' */
+.mypanel{--c:var(--yel);padding:14px;background:
+  repeating-linear-gradient(0deg,rgba(255,225,77,.035) 0 2px,transparent 2px 4px),
+  linear-gradient(160deg,rgba(58,44,10,.92),rgba(24,18,40,.94));
+  box-shadow:0 -3px 0 0 var(--c),0 3px 0 0 var(--c),-3px 0 0 0 var(--c),3px 0 0 0 var(--c),0 0 0 9px rgba(255,225,77,.08)}
+.mp-top{display:flex;gap:14px;align-items:center}
+#avatar{width:120px;height:120px;flex:none;image-rendering:pixelated;background:radial-gradient(circle at 50% 45%,rgba(255,225,77,.2),transparent 65%);
+  box-shadow:inset 0 0 0 3px rgba(255,225,77,.25)}
 .mp-info{flex:1;min-width:0}
-.mp-tag{font-family:var(--px);font-size:8px;color:var(--mag);letter-spacing:.08em}
-.mp-name{font-size:1.25rem;margin:6px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-tag{display:inline-block;font-family:var(--px);font-size:8px;color:#07061a;background:var(--yel);padding:4px 6px;letter-spacing:.08em}
+.mp-name{font-size:1.3rem;margin:8px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp-coins{color:var(--yel);font-size:.95rem}
 .mp-coins b{font-weight:400;font-family:var(--px);font-size:12px}
-.mp-type{color:var(--cyan);font-size:.85rem;margin:6px 0 10px;line-height:1.4}
-.mypanel .btns{padding:3px}
+.mp-type{color:var(--cyan);font-size:.85rem;margin-top:6px;line-height:1.4}
+.mp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 12px}
+.mp-stats span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;background:rgba(7,6,26,.6);color:var(--dim);font-size:.75rem;
+  box-shadow:inset 0 0 0 2px rgba(255,225,77,.22)}
+.mp-stats b{font-family:var(--px);font-weight:400;font-size:12px;color:var(--ink)}
+.mypanel .btns{padding:3px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mypanel .btns button{width:100%}
+.mypanel .play{--c:var(--yel);background:var(--yel);color:#07061a}
 .mypanel .play::before{content:""}
 
 /* ----- 상점 ----- */

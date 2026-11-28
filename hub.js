@@ -274,6 +274,7 @@ function renderPanel() {
   $('mp-coins').textContent = me.coins.toLocaleString();
   const a = profile.analyze(me);
   $('mp-type').textContent = a.title;
+  $('mp-plays').textContent = a.plays; $('mp-clears').textContent = a.clears; $('mp-best').textContent = a.best || 0;
 }
 function radarSVG(score) {
   const N = profile.AXES.length, R = 70, cx = 110, cy = 92;
