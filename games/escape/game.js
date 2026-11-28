@@ -723,7 +723,7 @@ $('hint').onclick = () => {
 function nextRoom() {
   const from = S.room;
   showStory(from === 1 ? TH.story.after1 : TH.story.after2, `${TH.rooms[from - 1]} 탈출!`, `${TH.rooms[from]}(으)로 →`, () => {
-    S.room = from + 1; S.sw = null; S.items = []; renderInv();   // 새 방에선 빈손으로 (지난 방 물건은 다 썼어요) saveRun(); updateRoomName();
+    S.room = from + 1; S.sw = null; S.items = []; renderInv(); saveRun(); updateRoomName();   // 새 방에선 빈손으로 (지난 방 물건은 다 썼어요)
     say(`${TH.rooms[S.room - 1]}에 들어왔어요. 어디부터 볼까요?`);
   });
 }
