@@ -32,4 +32,12 @@ export const GAMES = [
     path: 'games/escape/index.html',
     color: '#e3ffe8',
   },
+  {
+    id: 'bungeo',
+    name: '우주 붕어빵 포차',
+    emoji: '🐟',
+    desc: '외계인 손님 줄 섰다! 반죽, 속, 뒤집기 타이밍으로 금빛 붕어빵을 구워 팔아요.',
+    path: 'games/bungeo/index.html',
+    color: '#fff1d6',
+  },
 ];
