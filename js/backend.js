@@ -39,7 +39,8 @@ async function call(path, { method = 'GET', body, token, headers = {} } = {}) {
       method,
       headers: {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`,
+        // 옛 방식 anon 키(JWT, eyJ로 시작)는 Bearer로도 보내고, 새 publishable 키(sb_publishable_...)는 apikey 헤더로만 보낸다
+        ...((token || SUPABASE_ANON_KEY.startsWith('eyJ')) ? { Authorization: `Bearer ${token || SUPABASE_ANON_KEY}` } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
