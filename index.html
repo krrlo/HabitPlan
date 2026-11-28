@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>습관 정원</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🌱 습관 정원</h1>
+  <p id="today"></p>
+</header>
+<main>
+  <form id="add-form">
+    <input id="habit-name" type="text" placeholder="새 습관 (예: 물 2L 마시기)" maxlength="30" required>
+    <button type="submit">심기</button>
+  </form>
+  <section id="garden" aria-live="polite"></section>
+  <p id="empty" hidden>아직 심은 습관이 없어요. 위에서 첫 씨앗을 심어보세요.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
