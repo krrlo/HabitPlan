@@ -1,4 +1,4 @@
-import { createScene } from './scene.js';
+import { createScene } from './scene.js?v=3';
 
 const KEY = 'habit-garden-v1';
 const HOUSE_EVERY = 5; // 습관을 총 N번 성공할 때마다 집 한 채
