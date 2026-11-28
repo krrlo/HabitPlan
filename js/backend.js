@@ -65,7 +65,8 @@ export function user() {
   const s = readSession();
   if (!s || !s.user) return null;
   const meta = s.user.user_metadata || {};
-  return { id: s.user.id, email: s.user.email, nickname: meta.nickname || (s.user.email || '').split('@')[0] };
+  const name = meta.nickname || meta.name || meta.full_name || meta.preferred_username || (s.user.email || '').split('@')[0] || '플레이어';
+  return { id: s.user.id, email: s.user.email, nickname: String(name).slice(0, 12) };
 }
 
 async function freshToken() {
@@ -92,6 +93,33 @@ export async function signUp(email, password, nickname) {
 export async function signIn(email, password) {
   const d = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
   writeSession(toSession(d));
+}
+
+// 카카오/구글 등 소셜 로그인: 공급자 화면으로 이동했다가 이 페이지로 돌아온다.
+export function signInWithProvider(provider, next) {
+  if (!configured) throw new Error('서버 설정이 아직 안 됐어요.');
+  try { next ? sessionStorage.setItem('gp-next', next) : sessionStorage.removeItem('gp-next'); } catch {}
+  const back = location.origin + location.pathname;      // 돌아올 주소 (게임 목록 화면)
+  location.href = `${URL_BASE}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(back)}`;
+}
+
+// 소셜 로그인에서 돌아왔을 때 주소의 #access_token=... 을 읽어 로그인 상태로 만든다.
+export async function consumeOAuthRedirect() {
+  const h = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+  if (!h || !/(access_token|error)=/.test(h)) return null;
+  const q = new URLSearchParams(h);
+  history.replaceState(null, '', location.pathname + location.search);   // 주소창에서 토큰 지우기
+  if (q.get('error')) return { error: friendly({ error_description: q.get('error_description') || q.get('error') }) };
+  const at = q.get('access_token');
+  if (!at) return null;
+  try {
+    const u = await call('/auth/v1/user', { token: at });
+    const expiresAt = Number(q.get('expires_at')) || Math.floor(Date.now() / 1000) + (Number(q.get('expires_in')) || 3600);
+    writeSession({ access_token: at, refresh_token: q.get('refresh_token'), expires_at: expiresAt, user: u });
+    return { ok: true };
+  } catch (err) {
+    return { error: err.message };
+  }
 }
 
 export function signOut() {

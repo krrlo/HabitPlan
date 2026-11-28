@@ -96,6 +96,12 @@ function openAuth(m) {
   $('auth').hidden = false;
   setTimeout(() => (m === 'up' ? $('nick') : $('email')).focus(), 50);
 }
+for (const b of document.querySelectorAll('.sbtn')) {
+  b.onclick = () => {
+    const next = new URLSearchParams(location.search).get('next');
+    backend.signInWithProvider(b.dataset.provider, next && /^games\/[\w\-./]*$/.test(next) && !next.includes('..') ? next : null);
+  };
+}
 $('tab-in').onclick = () => setMode('in');
 $('tab-up').onclick = () => setMode('up');
 
@@ -164,11 +170,23 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- 시작 ----------
+// 카카오/구글 로그인에서 돌아온 경우 먼저 로그인 상태로 만든다
+const oauth = backend.configured ? await backend.consumeOAuthRedirect() : null;
 $('notice').hidden = backend.configured;
 backend.onAuthChange(() => { renderAccount(); refreshBest(); });
 renderAccount();
 renderList();
-if (new URLSearchParams(location.search).get('login') && backend.configured && !backend.user()) openAuth('in');
+if (oauth && oauth.ok) {
+  toast('로그인했어요');
+  let next = null;
+  try { next = sessionStorage.getItem('gp-next'); sessionStorage.removeItem('gp-next'); } catch {}
+  if (next && /^games\/[\w\-./]*$/.test(next) && !next.includes('..')) location.href = next;
+} else if (oauth && oauth.error) {
+  openAuth('in');
+  $('auth-msg').textContent = oauth.error;
+} else if (new URLSearchParams(location.search).get('login') && backend.configured && !backend.user()) {
+  openAuth('in');
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

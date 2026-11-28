@@ -33,6 +33,13 @@ h1{margin:0;font-size:1.5rem;font-weight:900;letter-spacing:-.02em}
 @media(min-width:560px){.modal{align-items:center}.sheet{border-radius:24px}}
 .sheet h2{margin:0 0 12px;font-size:1.25rem}
 .x{position:absolute;right:12px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:#f4eee8}
+.social{margin-bottom:6px}
+.sbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:14px;font-weight:800;font-size:.98rem;padding:13px;margin-bottom:8px;border:1.5px solid transparent}
+.sbtn span{font-weight:900}
+.sbtn.kakao{background:#fee500;color:#191600}
+.sbtn.google{background:#fff;border-color:#dadce0;color:#3c4043}
+.or{display:flex;align-items:center;gap:10px;color:#a89a90;font-size:.78rem;margin:10px 0 4px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .tabs{display:flex;background:#f4eee8;border-radius:12px;padding:4px;margin-bottom:14px}
 .tabs button{flex:1;border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:#8a7a70}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.1)}

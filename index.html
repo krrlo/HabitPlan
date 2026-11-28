@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="hub.css?v=12">
+<link rel="stylesheet" href="hub.css?v=13">
 </head>
 <body>
 <div class="wrap">
@@ -29,6 +29,11 @@
     <div class="tabs">
       <button type="button" id="tab-in" class="on">로그인</button>
       <button type="button" id="tab-up">회원가입</button>
+    </div>
+    <div id="social" class="social">
+      <button type="button" class="sbtn kakao" data-provider="kakao"><span>💬</span> 카카오로 계속하기</button>
+      <button type="button" class="sbtn google" data-provider="google"><span>G</span> 구글로 계속하기</button>
+      <div class="or"><span>또는 이메일로</span></div>
     </div>
     <form id="auth-form" autocomplete="on">
       <label id="nick-row" hidden>닉네임
@@ -57,6 +62,6 @@
 </div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=12"></script>
+<script type="module" src="hub.js?v=13"></script>
 </body>
 </html>
