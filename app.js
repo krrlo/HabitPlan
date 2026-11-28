@@ -1,9 +1,8 @@
-import { createScene } from './scene.js?v=3';
-
 const KEY = 'habit-garden-v1';
-const HOUSE_EVERY = 5; // 습관을 총 N번 성공할 때마다 집 한 채
+const HOUSE_EVERY = 5; // 습관을 총 N번 성공할 때마다 집 스티커 한 장
+const HOUSE_MAX_SHOWN = 30;
 
-// 체크 횟수 -> 식물 단계 (0~5)
+// 체크 횟수 -> 식물 스티커
 const STAGES = [
   { min: 0, icon: '🌰' },
   { min: 1, icon: '🌱' },
@@ -12,7 +11,8 @@ const STAGES = [
   { min: 15, icon: '🌷' },
   { min: 25, icon: '🌳' },
 ];
-const stageIndex = n => STAGES.reduce((acc, s, i) => (n >= s.min ? i : acc), 0);
+const stageIcon = n => STAGES.reduce((acc, s) => (n >= s.min ? s.icon : acc), STAGES[0].icon);
+const HOUSES = ['🏠', '🏡', '⛺', '🛖', '🏘️', '🏰', '🕌', '🏯'];
 
 // offset일 전 날짜 문자열 (로컬 시간 기준)
 const dateStr = (offset = 0) => {
@@ -47,15 +47,7 @@ function save(habits) {
 }
 
 let habits = load();
-
-// 3D 장면 (WebGL을 못 쓰는 환경이면 목록만 동작)
-let world = null;
-try {
-  world = createScene(document.getElementById('world'));
-} catch (e) {
-  document.getElementById('world').hidden = true;
-  console.warn('3D 장면을 만들 수 없어요:', e);
-}
+let shownHouses = -1; // 처음 그릴 땐 애니메이션 없이
 
 const totalChecks = () => habits.reduce((n, h) => n + h.checks.length, 0);
 const houseCount = () => Math.floor(totalChecks() / HOUSE_EVERY);
@@ -68,7 +60,32 @@ function toast(msg) {
   toast.t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-function toggle(id) {
+// 마스코트 반응
+function hop() {
+  const m = document.getElementById('mascot');
+  m.classList.remove('hop');
+  void m.offsetWidth;
+  m.classList.add('hop');
+}
+
+// 버튼 위치에서 반짝이 튀기기
+function sparkle(x, y) {
+  const icons = ['✨', '💖', '⭐', '🌸'];
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('span');
+    s.className = 'spark';
+    s.textContent = icons[i % icons.length];
+    const a = (i / 8) * Math.PI * 2;
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    s.style.setProperty('--dx', Math.cos(a) * 60 + 'px');
+    s.style.setProperty('--dy', Math.sin(a) * 60 - 20 + 'px');
+    document.body.append(s);
+    setTimeout(() => s.remove(), 1000);
+  }
+}
+
+function toggle(id, ev) {
   const h = habits.find(x => x.id === id);
   if (!h) return;
   const before = houseCount();
@@ -78,9 +95,10 @@ function toggle(id) {
     h.checks.splice(i, 1);
   } else {
     h.checks.push(t);
-    world?.celebrate();
-    if (houseCount() > before) toast('🏠 새 집이 생겼어요!');
-    else toast(`💧 ${h.name} 완료! ${streakOf(h)}일 연속`);
+    hop();
+    if (ev) sparkle(ev.clientX, ev.clientY);
+    if (houseCount() > before) toast('🏠 마을에 새 집이 생겼어요!');
+    else toast(`💖 ${h.name} 완료! ${streakOf(h)}일 연속`);
   }
   save(habits); render();
 }
@@ -90,59 +108,71 @@ function remove(id) {
   save(habits); render();
 }
 
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
 function render() {
   const list = document.getElementById('habits');
   list.textContent = '';
   document.getElementById('empty').hidden = habits.length > 0;
   const t = todayStr();
   let anyWilted = false;
-  const view = [];
 
   for (const h of habits) {
     const done = h.checks.includes(t);
     const wilted = isWilted(h);
     anyWilted = anyWilted || wilted;
-    const stage = stageIndex(h.checks.length);
-    view.push({ stage, wilted });
 
-    const row = document.createElement('div');
-    row.className = 'habit' + (done ? ' done' : '') + (wilted ? ' wilted' : '');
+    const card = el('div', 'habit' + (done ? ' done' : '') + (wilted ? ' wilted' : ''));
+    card.append(el('div', 'sticker', wilted ? '🥀' : stageIcon(h.checks.length)));
+    card.append(el('div', 'name', h.name));
+    card.append(el('div', 'sub', wilted
+      ? '시들었어요 · 오늘 도장을 찍으면 살아나요'
+      : `🔥 ${streakOf(h)}일 연속 · 총 ${h.checks.length}일`));
 
-    const icon = document.createElement('div');
-    icon.className = 'icon';
-    icon.textContent = wilted ? '🥀' : STAGES[stage].icon;
+    const week = el('div', 'week');
+    for (let k = 6; k >= 0; k--) {
+      const on = h.checks.includes(dateStr(k));
+      week.append(el('span', 'dot' + (on ? ' on' : '') + (k === 0 ? ' today' : ''), on ? '✓' : ''));
+    }
+    card.append(week);
 
-    const info = document.createElement('div');
-    info.className = 'info';
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = h.name;
-    const sub = document.createElement('div');
-    sub.className = 'sub';
-    sub.textContent = wilted
-      ? '시들었어요 · 오늘 물을 주면 살아나요'
-      : `🔥 ${streakOf(h)}일 연속 · 총 ${h.checks.length}일`;
-    info.append(name, sub);
-
-    const btn = document.createElement('button');
-    btn.textContent = done ? '완료 ✓' : '물 주기 💧';
-    btn.onclick = () => toggle(h.id);
-
-    const del = document.createElement('button');
-    del.className = 'del';
-    del.textContent = '✕';
+    const actions = el('div', 'actions');
+    const btn = el('button', 'stamp', done ? '완료 ✓' : '도장 쾅!');
+    btn.type = 'button';
+    btn.onclick = ev => toggle(h.id, ev);
+    const del = el('button', 'del', '삭제');
+    del.type = 'button';
     del.setAttribute('aria-label', `${h.name} 삭제`);
     del.onclick = () => { if (confirm(`"${h.name}" 습관을 삭제할까요?`)) remove(h.id); };
-
-    row.append(icon, info, btn, del);
-    list.append(row);
+    actions.append(btn, del);
+    card.append(actions);
+    list.append(card);
   }
 
+  document.getElementById('mascot').classList.toggle('sad', anyWilted);
+
+  // 마을 페이지
   const houses = houseCount();
   const left = HOUSE_EVERY - (totalChecks() % HOUSE_EVERY);
-  document.getElementById('stats').textContent =
-    `🏠 집 ${houses}채 · 다음 집까지 ${left}번`;
-  world?.update({ habits: view, houses, anyWilted });
+  document.getElementById('stats').textContent = `집 ${houses}채 · 다음 집까지 ${left}번`;
+  const town = document.getElementById('town');
+  town.textContent = '';
+  const shown = Math.min(houses, HOUSE_MAX_SHOWN);
+  if (houses === 0) town.append(el('div', 'town-empty', '아직 빈 땅이에요. 습관을 5번 성공하면 첫 집이 생겨요 🌱'));
+  for (let i = 0; i < shown; i++) {
+    const h = el('div', 'house', HOUSES[i % HOUSES.length]);
+    const rot = ((i * 37) % 17) - 8; // 스티커를 비뚤게 붙인 느낌
+    h.style.transform = `rotate(${rot}deg)`;
+    if (shownHouses >= 0 && i >= shownHouses) h.classList.add('new');
+    town.append(h);
+  }
+  if (houses > shown) town.append(el('div', 'town-empty', `+ ${houses - shown}채 더`));
+  shownHouses = shown;
 }
 
 document.getElementById('add-form').addEventListener('submit', e => {
@@ -155,10 +185,10 @@ document.getElementById('add-form').addEventListener('submit', e => {
   save(habits); render();
 });
 
-const days = ['일', '월', '화', '수', '목', '금', '토'];
 const d = new Date();
-document.getElementById('today').textContent =
-  `${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
+const days = ['일', '월', '화', '수', '목', '금', '토'];
+document.getElementById('month').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')} ${days[d.getDay()]}요일`;
+document.getElementById('day').textContent = d.getDate();
 render();
 
 if ('serviceWorker' in navigator) {

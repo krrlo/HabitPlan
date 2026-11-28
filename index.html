@@ -2,32 +2,59 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>습관 정원</title>
-<meta name="theme-color" content="#4c9a52">
+<meta name="theme-color" content="#fbf4ea">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<header>
-  <h1>🌱 습관 정원</h1>
-  <p id="today"></p>
-</header>
-<div id="world-wrap">
-  <canvas id="world"></canvas>
-  <div id="stats"></div>
-  <div id="toast" role="status"></div>
+<div class="book">
+  <header class="top">
+    <div class="date">
+      <div id="month" class="month"></div>
+      <div id="day" class="day"></div>
+    </div>
+    <div id="mascot" class="mascot" aria-hidden="true">
+      <svg viewBox="0 0 120 120" width="96" height="96">
+        <ellipse cx="60" cy="108" rx="30" ry="6" fill="#000" opacity=".08"/>
+        <circle cx="30" cy="34" r="14" fill="#f4b6c2"/>
+        <circle cx="90" cy="34" r="14" fill="#f4b6c2"/>
+        <circle cx="30" cy="34" r="7" fill="#fbd9e0"/>
+        <circle cx="90" cy="34" r="7" fill="#fbd9e0"/>
+        <ellipse cx="60" cy="68" rx="42" ry="38" fill="#fbd0d8" stroke="#fff" stroke-width="5"/>
+        <g class="eyes">
+          <ellipse class="eye" cx="44" cy="64" rx="4.5" ry="6" fill="#5a4a42"/>
+          <ellipse class="eye" cx="76" cy="64" rx="4.5" ry="6" fill="#5a4a42"/>
+        </g>
+        <ellipse cx="34" cy="76" rx="7" ry="4.5" fill="#f79db0" opacity=".7"/>
+        <ellipse cx="86" cy="76" rx="7" ry="4.5" fill="#f79db0" opacity=".7"/>
+        <path class="mouth" d="M52 78 Q60 86 68 78" stroke="#5a4a42" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </header>
+
+  <section class="page today">
+    <i class="tape tape-a"></i>
+    <h2>오늘의 습관</h2>
+    <div id="habits"></div>
+    <p id="empty" class="empty" hidden>아직 비어 있어요.<br>아래에서 첫 스티커를 붙여볼까요?</p>
+    <form id="add-form">
+      <input id="habit-name" type="text" placeholder="새 습관 (예: 물 2L 마시기)" maxlength="30" required>
+      <button type="submit">＋ 붙이기</button>
+    </form>
+  </section>
+
+  <section class="page town">
+    <i class="tape tape-b"></i>
+    <h2>우리 마을 <span id="stats"></span></h2>
+    <div id="town" class="town-grid"></div>
+    <p class="hint">습관을 5번 성공할 때마다 마을에 집 스티커가 하나씩 붙어요.</p>
+  </section>
 </div>
-<main>
-  <form id="add-form">
-    <input id="habit-name" type="text" placeholder="새 습관 (예: 물 2L 마시기)" maxlength="30" required>
-    <button type="submit">심기</button>
-  </form>
-  <section id="habits"></section>
-  <p id="empty" hidden>아직 심은 습관이 없어요. 위에서 첫 씨앗을 심어보세요.</p>
-</main>
-<script type="module" src="app.js?v=3"></script>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
