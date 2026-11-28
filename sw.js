@@ -1,9 +1,10 @@
-const CACHE = 'game-hub-v20';
+const CACHE = 'game-hub-v21';
 const FILES = [
   './', './index.html', './hub.css', './retro.css', './hub.js', './manifest.webmanifest',
   './js/config.js', './js/backend.js', './js/games.js', './js/space.js',
   './games/pig/index.html', './games/pig/style.css', './games/pig/game.js',
   './games/sewing/index.html', './games/sewing/style.css', './games/sewing/game.js',
+  './games/carpet/index.html', './games/carpet/style.css', './games/carpet/game.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 

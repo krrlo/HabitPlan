@@ -23,11 +23,14 @@ function renderAccount() {
   if (!backend.configured) return;
   const u = backend.user();
   if (u) {
-    const me = el('button', 'chip who', `👤 ${u.nickname}`);
+    const me = el('button', 'chip who', u.nickname);
     me.type = 'button';
     me.title = '내 정보';
     me.onclick = openMe;
-    box.append(me);
+    const out = el('button', 'chip out', '로그아웃');
+    out.type = 'button';
+    out.onclick = () => { backend.signOut(); toast('로그아웃했어요'); };
+    box.append(me, out);
   } else {
     const b = el('button', 'chip dark', '로그인');
     b.type = 'button';
@@ -162,7 +165,6 @@ $('me-form').onsubmit = async e => {
   } catch (err) { msg.textContent = err.message; }
   btn.disabled = false;
 };
-$('me-out').onclick = () => { backend.signOut(); $('me').hidden = true; toast('로그아웃했어요'); };
 $('me-del').onclick = () => { $('me-del').hidden = true; $('me-del-box').hidden = false; };
 $('me-del-no').onclick = () => { $('me-del-box').hidden = true; $('me-del').hidden = false; };
 $('me-del-yes').onclick = async () => {

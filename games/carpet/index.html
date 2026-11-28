@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>우주 카페트 대청소</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=7">
+</head>
+<body>
+<canvas id="game" aria-label="카페트 청소 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html">← 목록</a>
+<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🧹</div>
+    <h1>우주 카페트 대청소</h1>
+    <p>외계 고양이가 카페트를 엉망으로 만들었어요.<br>청소기로 싹 닦아주세요!</p>
+    <ul>
+      <li>화면을 <b>누른 채 문지르면</b> 청소기가 빨아들여요</li>
+      <li>분홍 <b>껌</b>은 여러 번 박박 문질러야 떨어져요</li>
+      <li>보라 <b>주스</b>는 빨리 안 닦으면 번져요</li>
+      <li>먼지통이 꽉 차면 <b>통 비우기</b>를 눌러요</li>
+      <li>외계 고양이를 청소기로 건드리면 도망가요 (+100)</li>
+      <li>🧴 세제를 빨아들이면 잠깐 터보 모드!</li>
+    </ul>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">✨</div>
+    <h2>카페트가 반짝반짝!</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <button id="next" type="button" class="btn">다음 카페트</button>
+    <button id="retry" type="button" class="btn ghost">다시 하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

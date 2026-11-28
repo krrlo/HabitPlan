@@ -16,4 +16,12 @@ export const GAMES = [
     path: 'games/sewing/index.html',
     color: '#e3f0ff',
   },
+  {
+    id: 'carpet',
+    name: '우주 카페트 대청소',
+    emoji: '🧹',
+    desc: '외계 고양이가 어질러 놓은 카페트를 청소기로 싹싹! 껌은 박박 문질러야 해요.',
+    path: 'games/carpet/index.html',
+    color: '#f3e3ff',
+  },
 ];

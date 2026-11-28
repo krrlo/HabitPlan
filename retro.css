@@ -126,3 +126,5 @@ b{font-weight:400;color:var(--yel)}
 .gsi[hidden]{display:none}
 .sbtn[hidden]{display:none}
 .btn[hidden]{display:none!important}
+.chip.out{--c:var(--dim);color:var(--dim)}
+.account{flex-wrap:wrap;justify-content:flex-end}

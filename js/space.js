@@ -69,7 +69,7 @@ export function drawSpace(ctx, W, H, t, dt = 0.016, { shootEvery = 2.2 } = {}) {
 }
 
 // ---------- 도트 스프라이트: 작은 칸에 그린 뒤 확대 ----------
-function sprite(map, pal) {
+export function sprite(map, pal) {
   const h = map.length, w = map[0].length;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
