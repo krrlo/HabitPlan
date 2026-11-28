@@ -1,6 +1,6 @@
 {
-  "name": "게임 놀이터",
-  "short_name": "게임 놀이터",
+  "name": "킹받쥬못하쥬안돼쥬",
+  "short_name": "킹받쥬",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
