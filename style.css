@@ -18,3 +18,5 @@ button{border:0;border-radius:10px;background:var(--accent);color:#fff;font-size
 .plot button{width:100%;padding:8px}
 .plot.done button{background:#a9c9a5}
 .plot .del{background:none;color:#999;font-size:.8rem;padding:4px;margin-top:4px}
+.plot.wilted{background:#f1ede4}
+.plot.wilted .plant{filter:grayscale(.5)}
