@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="hub.css?v=14">
-<link rel="stylesheet" href="retro.css?v=9">
+<link rel="stylesheet" href="retro.css?v=10">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -39,7 +39,7 @@
         </div>
       </div>
       <div class="mp-stats"><span><b id="mp-plays">0</b>플레이</span><span><b id="mp-clears">0</b>클리어</span><span><b id="mp-best">0</b>최고 LV</span></div>
-      <div class="btns"><button type="button" id="open-shop" class="play">🛍 상점</button><button type="button" id="open-ana" class="rankbtn">📊 능력 분석</button></div>
+      <div class="btns"><button type="button" id="open-shop" class="play">🛍 상점</button><button type="button" id="open-closet" class="rankbtn closetbtn">👕 옷장</button><button type="button" id="open-ana" class="rankbtn">📊 분석</button></div>
     </div>
   </section>
   <div class="zone-gap" aria-hidden="true"><span>▼ ▼ ▼</span></div>
@@ -114,12 +114,37 @@
     <h2 id="shop-title">캐릭터 상점</h2>
     <div class="shop-top">
       <img id="shop-preview" alt="내 캐릭터 미리보기">
-      <div><div class="mp-coins">🪙 <b id="shop-coins">0</b> 코인</div><p class="hint">게임을 클리어하면 코인이 쌓여요.<br>오늘의 미스터리를 풀면 더 많이!</p><p id="shop-msg" class="msg"></p></div>
+      <div><div class="mp-coins">🪙 <b id="shop-coins">0</b> 코인</div><p class="hint">산 물건은 <b>옷장</b>에 들어가요.<br>게임을 클리어하면 코인이 쌓여요.</p><p id="shop-msg" class="msg"></p></div>
     </div>
     <div class="tabs" id="shop-tabs">
       <button type="button" data-slot="color" class="on">몸 색</button><button type="button" data-slot="hat">머리</button><button type="button" data-slot="face">얼굴</button><button type="button" data-slot="body">몸</button>
     </div>
     <div class="shop-grid" id="shop-grid"></div>
+  </div>
+</div>
+
+<!-- 옷장 -->
+<div id="closet" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="closet-title">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <h2 id="closet-title">내 옷장</h2>
+    <div class="shop-top">
+      <img id="closet-preview" alt="내 캐릭터 미리보기">
+      <div><p class="hint">갖고 있는 것 중에서 골라 입어요.<br>더 갖고 싶으면 상점으로!</p><button type="button" id="closet-to-shop" class="plain">🛍 상점 가기</button></div>
+    </div>
+    <div class="tabs" id="closet-tabs">
+      <button type="button" data-slot="color" class="on">몸 색</button><button type="button" data-slot="hat">머리</button><button type="button" data-slot="face">얼굴</button><button type="button" data-slot="body">몸</button>
+    </div>
+    <div class="shop-grid" id="closet-grid"></div>
+  </div>
+</div>
+
+<!-- 구매 확인 -->
+<div id="buy-ask" class="modal ask" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="buy-title">
+    <h2 id="buy-title">진짜 구매하시겠습니까?</h2>
+    <div class="ask-item"><img id="buy-img" alt=""><div><b id="buy-name"></b><span id="buy-price"></span><small id="buy-left"></small></div></div>
+    <div class="two"><button type="button" id="buy-no" class="plain">취소</button><button type="button" id="buy-yes" class="primary">구매하기</button></div>
   </div>
 </div>
 
@@ -143,6 +168,6 @@
 </div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=20"></script>
+<script type="module" src="hub.js?v=21"></script>
 </body>
 </html>

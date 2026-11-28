@@ -291,34 +291,80 @@ function renderAnalysis(el) {
   el.querySelector('.ana-desc').textContent = a.desc;
   el.querySelector('.ana-stats').textContent = `총 ${a.plays}판 · 클리어 ${a.clears}번 · 최고 Lv.${a.best || 0}${a.fav ? ` · 최애 게임: ${a.fav}` : ''}`;
 }
-let shopSlot = 'color';
+let shopSlot = 'color', closetSlot = 'color', pendingBuy = null;
+const ownedItem = (slot, id, info) => !id || info.price === 0 || me.owned.includes(`${slot}:${id}`);
+const slotList = slot => slot === 'color' ? Object.entries(COLORS) : [[null, { name: '안 쓰기', price: 0 }], ...Object.entries(ITEMS[slot])];
+// 상점: 사기만 한다. 산 물건은 옷장으로.
 function renderShop() {
   me = profile.load();
   $('shop-coins').textContent = me.coins.toLocaleString();
   $('shop-preview').src = avatarURL(me.look, 5);
   for (const b of $('shop-tabs').children) b.classList.toggle('on', b.dataset.slot === shopSlot);
   const grid = $('shop-grid'); grid.textContent = '';
-  const list = shopSlot === 'color' ? Object.entries(COLORS) : [[null, { name: '안 쓰기', price: 0 }], ...Object.entries(ITEMS[shopSlot])];
-  for (const [id, info] of list) {
-    const owned = !id || info.price === 0 || me.owned.includes(`${shopSlot}:${id}`);
-    const on = (me.look[shopSlot] || null) === id;
-    const b = el('button', 'shop-item' + (on ? ' on' : '') + (owned ? ' own' : ''));
+  for (const [id, info] of slotList(shopSlot)) {
+    if (!id || info.price === 0) continue;
+    const owned = ownedItem(shopSlot, id, info);
+    const b = el('button', 'shop-item' + (owned ? ' own' : ''));
     b.type = 'button';
     const img = document.createElement('img'); img.alt = info.name;
     img.src = avatarURL({ ...me.look, [shopSlot]: id }, 3);
-    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', on ? '착용 중' : owned ? '착용하기' : `🪙 ${info.price}`));
+    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', owned ? '✔ 옷장에 있음' : `🪙 ${info.price}`));
     b.onclick = () => {
       const msg = $('shop-msg'); msg.className = 'msg'; msg.textContent = '';
-      try {
-        if (owned) profile.wear(shopSlot, id);
-        else { profile.buy(shopSlot, id); msg.className = 'msg ok'; msg.textContent = `${info.name} 구매 완료!`; }
-        renderShop(); renderPanel();
-      } catch (err) { msg.textContent = err.message; }
+      if (owned) { msg.className = 'msg ok'; msg.textContent = '이미 옷장에 있어요. 옷장에서 입어보세요!'; return; }
+      if (me.coins < info.price) { msg.textContent = `코인이 ${info.price - me.coins}개 모자라요.`; return; }
+      askBuy(shopSlot, id, info);
     };
     grid.append(b);
   }
 }
-$('open-shop').onclick = () => { $('shop-msg').textContent = ''; renderShop(); $('shop').hidden = false; };
+function askBuy(slot, id, info) {
+  pendingBuy = { slot, id, info };
+  $('buy-img').src = avatarURL({ ...me.look, [slot]: id }, 4);
+  $('buy-name').textContent = info.name;
+  $('buy-price').textContent = `🪙 ${info.price} 코인`;
+  $('buy-left').textContent = `사고 나면 ${(me.coins - info.price).toLocaleString()} 코인 남아요`;
+  $('buy-ask').hidden = false;
+}
+$('buy-no').onclick = () => { pendingBuy = null; $('buy-ask').hidden = true; };
+$('buy-yes').onclick = () => {
+  if (!pendingBuy) return;
+  const { slot, id, info } = pendingBuy; pendingBuy = null;
+  $('buy-ask').hidden = true;
+  const msg = $('shop-msg');
+  try {
+    profile.buy(slot, id);
+    msg.className = 'msg ok'; msg.textContent = '';
+    msg.append(`${info.name}을(를) 옷장에 넣었어요! `);
+    const go = el('button', 'linkbtn', '옷장 열기 →'); go.type = 'button'; go.onclick = () => openCloset(slot); msg.append(go);
+  } catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
+  renderShop(); renderPanel();
+};
+// 옷장: 갖고 있는 것만 보여주고 골라 입는다
+function renderCloset() {
+  me = profile.load();
+  $('closet-preview').src = avatarURL(me.look, 5);
+  for (const b of $('closet-tabs').children) b.classList.toggle('on', b.dataset.slot === closetSlot);
+  const grid = $('closet-grid'); grid.textContent = '';
+  let n = 0;
+  for (const [id, info] of slotList(closetSlot)) {
+    if (!ownedItem(closetSlot, id, info)) continue;
+    const on = (me.look[closetSlot] || null) === id;
+    const b = el('button', 'shop-item own' + (on ? ' on' : ''));
+    b.type = 'button';
+    const img = document.createElement('img'); img.alt = info.name;
+    img.src = avatarURL({ ...me.look, [closetSlot]: id }, 3);
+    b.append(img, el('span', 'si-name', info.name), el('span', 'si-price', on ? '입는 중' : '입기'));
+    b.onclick = () => { profile.wear(closetSlot, id); renderCloset(); renderPanel(); };
+    grid.append(b); if (id) n++;
+  }
+  if (!n && closetSlot !== 'color') grid.append(el('p', 'hint empty', '아직 이 칸에 산 물건이 없어요. 상점에서 골라보세요!'));
+}
+function openCloset(slot) { if (slot) closetSlot = slot; renderCloset(); $('shop').hidden = true; $('closet').hidden = false; }
+$('open-shop').onclick = () => { $('shop-msg').textContent = ''; renderShop(); $('closet').hidden = true; $('shop').hidden = false; };
+$('open-closet').onclick = () => openCloset();
+$('closet-to-shop').onclick = () => $('open-shop').onclick();
+for (const b of $('closet-tabs').children) b.onclick = () => { closetSlot = b.dataset.slot; renderCloset(); };
 $('open-ana').onclick = () => { renderAnalysis($('ana-body')); $('ana').hidden = false; };
 for (const b of $('shop-tabs').children) b.onclick = () => { shopSlot = b.dataset.slot; renderShop(); };
 renderPanel();

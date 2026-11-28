@@ -46,8 +46,7 @@ export function buy(slot, id) {
   if (!info) throw new Error('없는 아이템이에요.');
   if (p.owned.includes(key)) return p;
   if (p.coins < info.price) throw new Error(`코인이 ${info.price - p.coins}개 모자라요.`);
-  p.coins -= info.price; p.owned.push(key);
-  p.look[slot] = id;
+  p.coins -= info.price; p.owned.push(key);          // 산 물건은 옷장으로 (바로 입히지 않음)
   save(p); return p;
 }
 export function wear(slot, id) {
