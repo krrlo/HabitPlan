@@ -234,13 +234,14 @@ export function pxBar(ctx, x, y, w, h, pct, color, vertical = false) {
 
 // ---------- 상단 HUD (두 게임 공통) ----------
 export function drawTopHUD(ctx, W, { level, sub, pct, label, color = C.cyan }) {
-  pxBox(ctx, 12, 12, W - 24, 58, C.panel, C.cyan, 3);
+  const x0 = 60;                                    // 왼쪽 60px은 목록(←) 버튼 자리
+  pxBox(ctx, x0, 12, W - x0 - 12, 58, C.panel, C.cyan, 3);
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillStyle = C.yel; ctx.font = `12px ${PX}`;
-  ctx.fillText(`LV.${String(level).padStart(2, '0')}`, 26, 32);
-  ctx.fillStyle = C.dim; ctx.font = `12px ${KR}`;
-  ctx.fillText(sub, 26, 54);
-  const bx = 120, bw = W - bx - 26;
+  ctx.fillText(`LV.${String(level).padStart(2, '0')}`, x0 + 13, 32);
+  ctx.fillStyle = C.dim; ctx.font = `11px ${KR}`;
+  ctx.fillText(sub, x0 + 13, 54);
+  const bx = Math.min(x0 + 13 + Math.max(84, ctx.measureText(sub).width + 10), W * 0.55), bw = W - bx - 26;
   ctx.fillStyle = C.ink; ctx.font = `12px ${KR}`; ctx.textAlign = 'right';
   ctx.fillText(label, bx + bw, 27);
   pxBar(ctx, bx, 38, bw, 20, pct, color);

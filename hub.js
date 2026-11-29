@@ -279,6 +279,7 @@ async function openUser(uid, nickname) {
     if (prof.look && Object.keys(prof.look).length) $('user-av').src = avatarURL(prof.look, 5);
     const s = prof.summary || {};
     if (s.title) $('user-type').textContent = s.title;
+    if (s.why) $('user-type').title = s.why;
     if (s.plays) $('user-stats').textContent = `총 ${s.plays}판 · 클리어 ${s.clears || 0}번 · 최고 Lv.${s.best || 0}${s.fav ? ` · 최애 게임: ${s.fav}` : ''}`;
   }
   const ol = $('user-bests');
