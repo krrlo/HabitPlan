@@ -24,6 +24,7 @@
 - `games/tower/`: 흔들흔들 우주 탑쌓기 (무게중심 판정으로 무너지는 탑쌓기)
 - `games/runaway/`: 도망가는 확인 버튼 (장난꾸러기 신청서 8장, DOM 게임)
 - `games/ports/`: 포트 외우쥬 (알려진 포트 암기: 꿀팁 카드, 간격 반복 복습, 타임어택. 포트 목록은 `ports.js`)
+- `games/pottery/`: 우주 도자기 공방 (사람 손으로 물레 위 점토 빚기. 부피를 지키는 점토 모델, 가마·유약 연출)
 - `games/pig/`, `games/sewing/`: 각 게임 (캔버스, 외부 라이브러리 없음)
 - `manifest.webmanifest`, `sw.js`: 홈 화면 설치와 오프라인 지원
 

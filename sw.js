@@ -1,4 +1,4 @@
-const CACHE = 'game-hub-v45';
+const CACHE = 'game-hub-v46';
 const FILES = [
   './', './index.html', './hub.css', './retro.css', './hub.js', './manifest.webmanifest',
   './js/config.js', './js/backend.js', './js/games.js', './js/space.js', './js/avatar.js', './js/profile.js', './js/challenge.js', './js/sound.js', './js/gamekit.js', './js/shell.js', './js/buddy.js',
@@ -15,6 +15,7 @@ const FILES = [
   './games/tower/index.html', './games/tower/style.css', './games/tower/game.js',
   './games/runaway/index.html', './games/runaway/style.css', './games/runaway/game.js', './games/runaway/runaway.css',
   './games/ports/index.html', './games/ports/ports.css', './games/ports/game.js', './games/ports/ports.js',
+  './games/pottery/index.html', './games/pottery/style.css', './games/pottery/game.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 

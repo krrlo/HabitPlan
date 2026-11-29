@@ -51,6 +51,7 @@ const TAGS = {
   stop10: ['타이밍', '0.01초', '방해꾼 12종'], order: ['반응속도', '🎲 매 판 변수', '낚시 주의'],
   tower: ['균형', '무한 쌓기', '🎲 매 판 변수'], runaway: ['킹받음 주의', '신청서 8장', '🎲 매 판 변수'],
   ports: ['공부', '간격 반복', '⚡ 타임어택'],
+  pottery: ['손맛', '물레', '🎲 매 판 변수'],
 };
 const localBest = id => { try { return (JSON.parse(localStorage.getItem('gp-best-v1') || '{}') || {})[id]; } catch { return undefined; } };
 // ---------- 즐겨찾기: 별 누른 게임이 목록 맨 위로 (이 기기에 저장) ----------

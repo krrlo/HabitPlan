@@ -104,4 +104,12 @@ export const GAMES = [
     path: 'games/ports/index.html',
     color: '#e3f0ff',
   },
+  {
+    id: 'pottery',
+    name: '우주 도자기 공방',
+    emoji: '🏺',
+    desc: '돌아가는 물레 위 점토를 내 손으로 조이고 누르고 뚫어서! 밑그림과 똑같이 빚으면 가마에서 반짝 유약이 입혀져요.',
+    path: 'games/pottery/index.html',
+    color: '#ffeedd',
+  },
 ];

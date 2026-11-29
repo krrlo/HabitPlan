@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>우주 도자기 공방</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=18">
+</head>
+<body>
+<canvas id="game" aria-label="우주 도자기 공방 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+<button id="done" class="btn done" type="button" hidden>완성! 🔥</button>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🏺</div>
+    <h1>우주 도자기 공방</h1>
+    <p>돌아가는 물레 위 점토를 <b>내 손</b>으로 빚어요.<br>점선 밑그림과 똑같이 만들면 가마에서 반짝!</p>
+    <ol class="howto">
+      <li><i>✋</i><b>손 대고 꾹</b>누른 채로 점토에 손을 대요</li>
+      <li><i>🎯</i><b>밑그림 맞추기</b>조이면 쑥, 누르면 납작</li>
+      <li><i>💧</i><b>물 묻히기</b>손이 마르면 물통에 쏙</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>✋ 마우스를 누른 채로(폰은 터치한 채로) 손을 움직여요. 손가락 끝이 닿은 곳이 빚어져요</li>
+      <li>먼저 점토 옆에 손을 대고 있으면 <b>중심</b>이 잡혀요. 흔들리면 울퉁불퉁해져요</li>
+      <li>옆에서 <b>조이면</b> 가늘어지고 키가 쑥 · 위에서 <b>누르면</b> 낮고 넓적하게</li>
+      <li>위 <b>가운데</b>를 누르면 입구가 뚫리고, 입구 안에서 바깥으로 밀면 <b>넓어져요</b></li>
+      <li>손이 마르면 점토가 끌려요. 💧 물통에 손을 넣어 적셔요</li>
+      <li>⏱ 시간 안에 <b>완성!</b> → 가마에서 구워요. 밑그림과 많이 다르면 쩍 깨져요 (❤️ 3개)</li>
+      <li>2단계부터 <b>이번 판 변수</b>: ⚡ 고속 물레 · 🏜 건조한 날 · 🌀 삐뚤 점토 · 🙈 기억력 테스트 · 🐈 우주 고양이</li>
+    </ul>
+    </details>
+    <div id="lifebest" class="deaths"></div>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">물레 돌리기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="potres" class="potres" hidden>
+  <div class="card">
+    <div class="pr-top"><span id="pr-stars" class="stars"></span><span id="pr-pct" class="pr-pct"></span></div>
+    <h2 id="pr-title"></h2>
+    <p id="pr-msg"></p>
+    <div id="pr-pts" class="scorebox"></div>
+    <button id="next" type="button" class="btn">다음 도자기 ▶</button>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🏺</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="shelf" class="shelf"></div>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="retry" type="button" class="btn">다시 빚기!</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
