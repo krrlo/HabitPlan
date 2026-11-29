@@ -69,18 +69,33 @@ function drawFish(x, y, s, d, { fill = null, batter = false, gold = false, flip 
 // ---------- 화면 배치 ----------
 let L = {};
 function layout() {
-  const top = 116;
-  const custH = Math.min(150, H * 0.19);
-  L.cust = { y: top + 6, h: custH };
-  L.tray = { y: top + custH + 14, h: 46 };
-  const gy = L.tray.y + L.tray.h + 16, bottom = H - 86;
-  const gw = Math.min(W - 24, 420), gh = Math.max(200, bottom - gy);
-  L.grill = { x: (W - gw) / 2, y: gy, w: gw, h: gh };
-  const cw = gw / 2, ch = gh / 3;
-  molds.forEach((m, i) => { m.cx = L.grill.x + cw * (i % 2) + cw / 2; m.cy = L.grill.y + ch * ((i / 2) | 0) + ch / 2 - 6; m.w = cw; m.h = ch; });
-  L.fishS = Math.max(3, Math.min(Math.floor((cw - 40) / 22), Math.floor((ch - 46) / 11)));
-  L.tools = { y: H - 74, h: 58 };
+  const land = W > H * 1.15;          // 가로 화면: 왼쪽에 손님·쟁반·속재료, 오른쪽에 철판
+  L.land = land;
+  if (land) {
+    const top = 84, lw = Math.round(Math.min(W * 0.46, 460)), lx = 8;
+    const custH = Math.max(96, Math.min(150, (H - top) * 0.42));
+    L.cust = { x: lx, w: lw, y: top + 4, h: custH };
+    L.tray = { x: lx, w: lw, y: L.cust.y + custH + 10, h: 42 };
+    L.tools = { x: lx, w: lw, y: Math.max(L.tray.y + 56, H - 64), h: 54 };
+    const gx = lx + lw + 16, gy = top, gw = Math.min(W - gx - 66, 520), gh = H - gy - 14;
+    L.grill = { x: gx + (W - gx - 66 - gw) / 2, y: gy + 4, w: gw, h: gh - 26 };
+  } else {
+    const top = 116, custH = Math.min(150, H * 0.19);
+    L.cust = { x: 0, w: W, y: top + 6, h: custH };
+    L.tray = { x: 8, w: W - 16, y: top + custH + 14, h: 46 };
+    const gy = L.tray.y + L.tray.h + 16, bottom = H - 86;
+    const gw = Math.min(W - 24, 420), gh = Math.max(200, bottom - gy);
+    L.grill = { x: (W - gw) / 2, y: gy, w: gw, h: gh };
+    L.tools = { x: 12, w: W - 84, y: H - 74, h: 58 };
+  }
+  const G = L.grill, cols = land ? 3 : 2, rws = land ? 2 : 3;
+  const cw = G.w / cols, ch = G.h / rws;
+  molds.forEach((m, i) => { m.cx = G.x + cw * (i % cols) + cw / 2; m.cy = G.y + ch * ((i / cols) | 0) + ch / 2 - 6; m.w = cw; m.h = ch; });
+  L.fishS = Math.max(2, Math.min(Math.floor((cw - 40) / 22), Math.floor((ch - 46) / 11)));
 }
+// 쟁반 칸 i의 가운데 x
+const trayX = i => L.tray.x + 4 + (i + 0.5) * (L.tray.w - 8) / 6;
+const trayIdx = x => Math.floor((x - L.tray.x - 4) / ((L.tray.w - 8) / 6));
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
@@ -160,14 +175,14 @@ function spawnCust() {
   const picky = level >= 2 && Math.random() < 0.18;
   custs.push({ id: nextId++, slot, order, got: [], pat: patience(), max: patience(), look: randLook(), say: LINES.hi[(Math.random() * LINES.hi.length) | 0], sayT: 2, picky, changed: false, enter: 0, leave: 0, mood: '' });
 }
-function custX(c) { const w = W / 3; return w * c.slot + w / 2; }
+function custX(c) { const w = L.cust.w / 3; return L.cust.x + w * c.slot + w / 2; }
 
 // ---------- 입력 ----------
 function hit(x, y) {
   // 도구 (속재료 선택)
-  if (y >= L.tools.y) {
-    const fs = Object.keys(FILL), bw = (W - 84) / fs.length;
-    const i = Math.floor((x - 12) / bw);
+  if (y >= L.tools.y && y <= L.tools.y + L.tools.h && x >= L.tools.x && x <= L.tools.x + L.tools.w) {
+    const fs = Object.keys(FILL), bw = L.tools.w / fs.length;
+    const i = Math.floor((x - L.tools.x) / bw);
     if (i >= 0 && i < fs.length) {
       if (FILL[fs[i]].lv > level) { pop(`Lv.${FILL[fs[i]].lv}부터 써요`, x, L.tools.y - 10, C.dim, 15); return; }
       selected = fs[i]; sfx.fill();
@@ -177,9 +192,9 @@ function hit(x, y) {
   // 고양이 쫓기
   if (cat && !cat.flee && Math.hypot(x - cat.x, y - cat.y) < 40) { cat.flee = true; money += 50; pop('저리 가! +50', cat.x, cat.y - 30, C.lime, 18); sfx.meow(); return; }
   // 쟁반
-  if (y >= L.tray.y && y <= L.tray.y + L.tray.h) {
-    const i = Math.floor((x - 12) / ((W - 24) / 6));
-    if (tray[i]) serve(i);
+  if (y >= L.tray.y && y <= L.tray.y + L.tray.h && x >= L.tray.x && x <= L.tray.x + L.tray.w) {
+    const i = trayIdx(x);
+    if (i >= 0 && i < 6 && tray[i]) serve(i);
     return;
   }
   // 틀
@@ -210,18 +225,18 @@ function tapMold(m) {
 function serve(i) {
   const b = tray[i];
   if (b.q === 'burnt' || b.q === 'raw' || b.q === 'empty') {
-    tray[i] = null; pop(b.q === 'empty' ? '앙꼬 없는 건 버려요 ㅠ' : '버렸어요', 12 + (i + 0.5) * (W - 24) / 6, L.tray.y - 6, C.dim, 14); sfx.bad(); return;
+    tray[i] = null; pop(b.q === 'empty' ? '앙꼬 없는 건 버려요 ㅠ' : '버렸어요', trayX(i), L.tray.y - 6, C.dim, 14); sfx.bad(); return;
   }
   const c = custs.filter(c => !c.leave && c.enter >= 1).sort((a, b) => a.slot - b.slot).find(c => {
     const need = c.order.slice(); for (const g of c.got) need.splice(need.indexOf(g), 1);
     return need.includes(b.fill);
   });
-  if (!c) { pop(`${FILL[b.fill].name} 시킨 손님이 없어요`, 12 + (i + 0.5) * (W - 24) / 6, L.tray.y - 6, C.dim, 14); sfx.bad(); return; }
+  if (!c) { pop(`${FILL[b.fill].name} 시킨 손님이 없어요`, trayX(i), L.tray.y - 6, C.dim, 14); sfx.bad(); return; }
   tray[i] = null;
   c.got.push(b.fill);
   const price = (b.q === 'perfect' ? 160 : 110) * (b.gold ? 2 : 1);
   money += price; served++;
-  pops.push({ k: 'c', x: 12 + (i + 0.5) * (W - 24) / 6, y: L.tray.y + 20, tx: custX(c), ty: L.cust.y + 40, life: 0.5 });
+  pops.push({ k: 'c', x: trayX(i), y: L.tray.y + 20, tx: custX(c), ty: L.cust.y + 40, life: 0.5 });
   pop(`+${price}`, custX(c), L.cust.y + 20, b.gold ? C.yel : C.lime, 18); sfx.coin();
   if (b.fill === 'mint') { c.say = LINES.mint[(Math.random() * 2) | 0]; c.sayT = 1.6; }
   if (c.got.length >= c.order.length) {
@@ -333,13 +348,13 @@ function update(dt) {
       if (c.pat <= 0) { c.leave = 0.01; c.mood = 'angry'; c.say = LINES.angry[(Math.random() * LINES.angry.length) | 0]; c.sayT = 1.5; money = Math.max(0, money - 80); pop('-80', custX(c), L.cust.y + 30, C.red, 18); sfx.bad(); }
     }
     // 우주 고양이: 쟁반의 붕어빵을 노린다
-    if (!cat && level >= 2) { catTimer -= dt; if (catTimer <= 0 && tray.some(Boolean)) { const left = Math.random() < 0.5; cat = { x: left ? -30 : W + 30, y: L.tray.y + L.tray.h / 2, dir: left ? 1 : -1, flee: false, t: 0 }; } }
+    if (!cat && level >= 2) { catTimer -= dt; if (catTimer <= 0 && tray.some(Boolean)) { const left = Math.random() < 0.5; cat = { x: left ? L.tray.x - 30 : L.tray.x + L.tray.w + 30, y: L.tray.y + L.tray.h / 2, dir: left ? 1 : -1, flee: false, t: 0 }; } }
     if (cat) {
       cat.t += dt;
       const target = tray.findIndex(Boolean);
-      if (cat.flee || target < 0) { cat.x -= cat.dir * 420 * dt; if (cat.x < -60 || cat.x > W + 60) { cat = null; catTimer = Math.max(7, 16 - level) + Math.random() * 5; } }
+      if (cat.flee || target < 0) { cat.x -= cat.dir * 420 * dt; if (cat.x < L.tray.x - 60 || cat.x > L.tray.x + L.tray.w + 60) { cat = null; catTimer = Math.max(7, 16 - level) + Math.random() * 5; } }
       else {
-        const tx = 12 + (target + 0.5) * (W - 24) / 6;
+        const tx = trayX(target);
         cat.dir = tx > cat.x ? 1 : -1;
         cat.x += cat.dir * (70 + level * 8) * dt;
         if (Math.abs(cat.x - tx) < 6) { tray[target] = null; cat.flee = true; pop('냠! 도둑맞음', tx, L.tray.y - 8, C.red, 16); sfx.meow(); }
@@ -360,18 +375,18 @@ const BG_PLANETS = [{ x: 0.9, y: 0.06, r: 22, ax: 8, ay: 6, sp: 0.3, ph: 0, body
 function drawCusts() {
   const y = L.cust.y, h = L.cust.h;
   // 포장마차 지붕
-  for (let x = 0, k = 0; x < W; x += 24, k++) { ctx.fillStyle = k % 2 ? '#ff4f6a' : '#fff1f4'; ctx.fillRect(x, y - 6, 24, 14); }
-  ctx.fillStyle = '#c03050'; for (let x = 0; x < W; x += 24) ctx.fillRect(x + 4, y + 8, 16, 4);
+  for (let x = L.cust.x, k = 0; x < L.cust.x + L.cust.w; x += 24, k++) { ctx.fillStyle = k % 2 ? '#ff4f6a' : '#fff1f4'; ctx.fillRect(x, y - 6, 24, 14); }
+  ctx.fillStyle = '#c03050'; for (let x = L.cust.x; x < L.cust.x + L.cust.w; x += 24) ctx.fillRect(x + 4, y + 8, 16, 4);
   for (const c of custs) {
     const x = custX(c), slide = (1 - c.enter) * -40 + (c.leave ? c.leave * 80 : 0);
     ctx.globalAlpha = c.leave ? Math.max(0, 1 - c.leave / 0.8) : 1;
-    const s = Math.max(3, Math.floor(h / 40)), ay = y + h - 12 * s + slide * 0;
+    const s = Math.max(2, Math.floor(h / 40)), ay = y + h - 12 * s + slide * 0;
     drawAvatar(ctx, c.look, x + slide, ay, s, t + c.id);
     if (c.mood === 'angry') { ctx.fillStyle = C.red; ctx.font = `14px ${PX}`; ctx.textAlign = 'center'; ctx.fillText('💢', x + 10 * s, ay - 10 * s); }
     // 주문 말풍선
     const need = c.order.slice(); for (const g of c.got) need.splice(need.indexOf(g), 1);
     if (!c.leave) {
-      const bw = Math.min(W / 3 - 8, Math.max(60, need.length * 40 + 10)), bx = x - bw / 2, by = y + 14;
+      const bw = Math.min(L.cust.w / 3 - 8, Math.max(60, need.length * 40 + 10)), bx = x - bw / 2, by = y + 14;
       pxBox(ctx, bx, by, bw, 30, '#fffdf4', c.picky ? C.mag : '#c9b88a', 3);
       need.forEach((f, k) => {
         const step = (bw - 10) / need.length, fx = bx + 5 + step * (k + 0.5), fy = by + 15;
@@ -389,10 +404,10 @@ function drawCusts() {
   }
 }
 function drawTray() {
-  const y = L.tray.y, h = L.tray.h, sw = (W - 24) / 6;
-  pxBox(ctx, 8, y - 4, W - 16, h + 8, '#5a3a22', '#c9864a', 3);
+  const y = L.tray.y, h = L.tray.h, sw = (L.tray.w - 8) / 6;
+  pxBox(ctx, L.tray.x, y - 4, L.tray.w, h + 8, '#5a3a22', '#c9864a', 3);
   for (let i = 0; i < 6; i++) {
-    const x = 12 + i * sw;
+    const x = L.tray.x + 4 + i * sw;
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 3, y + 3, sw - 6, h - 6);
     const b = tray[i]; if (!b) continue;
     const d = b.q === 'perfect' ? 0.95 : b.q === 'ok' ? 0.7 : b.q === 'raw' ? 0.3 : b.q === 'burnt' ? 1.7 : 0.9;
@@ -433,9 +448,9 @@ function drawGrill() {
   }
 }
 function drawTools() {
-  const fs = Object.keys(FILL), bw = (W - 84) / fs.length, y = L.tools.y, h = L.tools.h;
+  const fs = Object.keys(FILL), bw = L.tools.w / fs.length, y = L.tools.y, h = L.tools.h;
   fs.forEach((k, i) => {
-    const x = 12 + i * bw, lock = FILL[k].lv > level, on = selected === k;
+    const x = L.tools.x + i * bw, lock = FILL[k].lv > level, on = selected === k;
     pxBox(ctx, x + 3, y, bw - 6, h - 4, on ? 'rgba(255,225,77,.18)' : 'rgba(23,18,74,.92)', lock ? '#3a3460' : on ? C.yel : '#3a3470', 3);
     ctx.fillStyle = lock ? '#3a3460' : FILL[k].col; ctx.fillRect(x + bw / 2 - 9, y + 10, 18, 14);
     ctx.font = `13px ${KR}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

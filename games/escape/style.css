@@ -106,3 +106,13 @@ body{-webkit-user-select:none;user-select:none}
 .dots i.txt{background:#07061a;color:var(--ink);font-size:.8rem;display:flex;align-items:center;justify-content:center}
 .tuner{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:3px;margin:0 0 14px}
 .tuner button{border:0;font:inherit;background:#17124a;color:var(--ink);padding:12px 0;box-shadow:0 -3px 0 0 var(--line),0 3px 0 0 var(--line),-3px 0 0 0 var(--line),3px 0 0 0 var(--line)}
+/* 가로 화면: 방은 왼쪽, 대사·아이템은 오른쪽 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .esc{max-width:980px;display:grid;grid-template-columns:auto minmax(220px,1fr);grid-template-rows:auto auto 1fr;column-gap:16px;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+  .esc-top{grid-column:1 / -1;margin-bottom:6px}
+  .room-wrap{grid-column:1;grid-row:2 / span 2}
+  #room{width:auto;height:calc(100vh - 74px);max-width:none}
+  .talk{grid-column:2;grid-row:2;margin:0 3px 12px}
+  .inv{grid-column:2;grid-row:3;align-items:flex-start;flex-direction:column;gap:6px}
+  .inv-slots{width:100%}
+}

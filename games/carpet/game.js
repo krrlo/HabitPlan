@@ -10,7 +10,7 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
 
-const COLS = 18, SUB = 4;               // 카페트 가로 칸 수, 한 칸을 4x4 도트로
+let COLS = 18; const SUB = 4;               // 카페트 가로 칸 수, 한 칸을 4x4 도트로
 let W = 0, H = 0, DPR = 1;
 let state = 'intro';                     // intro | play | clear
 let level = 1, runScore = 0, bonus = 0, over = false;
@@ -34,12 +34,23 @@ const timeLimit = () => Math.round(45 - Math.min(level - 1, 10) * 1.2);
 const brushR = () => cs * (turbo > 0 ? 2.5 : 1.45);
 
 // ---------- 화면 크기 ----------
+const isLand = () => W > H * 1.15;
+// 가로 화면: 먼지통은 왼쪽, 카페트는 가운데~오른쪽에 넓게
+function area() {
+  if (isLand()) return { x: 168, w: W - 168 - 70, top: 84, bottom: 18 };
+  return { x: 14, w: W - 28, top: 124, bottom: 92 };
+}
 function fit() {
-  const top = 124, bottom = 92;
-  const aw = W - 28, ah = H - top - bottom;
-  cs = Math.max(8, Math.floor(Math.min(aw / COLS, ah / rows)));
-  cx0 = Math.round((W - COLS * cs) / 2);
-  cy0 = Math.round(top + (ah - rows * cs) / 2);
+  const A = area(), ah = H - A.top - A.bottom;
+  cs = Math.max(8, Math.floor(Math.min(A.w / COLS, ah / rows)));
+  cx0 = Math.round(A.x + (A.w - COLS * cs) / 2);
+  cy0 = Math.round(A.top + (ah - rows * cs) / 2);
+}
+// 칸 수는 판을 시작할 때 화면 비율에 맞춰 정한다 (가로면 가로로 긴 카페트)
+function pickGrid() {
+  const A = area(), ah = H - A.top - A.bottom;
+  if (isLand()) { rows = 12; COLS = Math.max(18, Math.min(30, Math.round(A.w / (ah / rows)))); }
+  else { COLS = 18; rows = Math.max(12, Math.min(30, Math.floor(ah / (A.w / COLS)))); }
 }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -283,7 +294,7 @@ function startLevel() {
   state = 'play';
   levelTime = 0; bag = 0; emptying = 0; turbo = 0; bonus = 0; shake = 0;
   combo = 0; comboT = 0; bestCombo = 0; found = 0; ufo = null; ufoTimer = Math.max(6, 13 - level);
-  rows = Math.max(12, Math.min(30, Math.floor((H - 216) / ((W - 28) / COLS))));
+  pickGrid();
   fit(); makeRug(); makeDirt();
   cat = null; catTimer = Math.max(2, 5 - level * 0.3); item = null; itemTimer = 7 + Math.random() * 5;
   pops.length = 0;
@@ -651,7 +662,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 resize();
-rows = Math.max(12, Math.min(30, Math.floor((H - 216) / ((W - 28) / COLS))));
+pickGrid();
 fit(); makeRug(); makeDirt();
 requestAnimationFrame(loop);
 
