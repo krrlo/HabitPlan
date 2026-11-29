@@ -6,9 +6,20 @@
 import * as backend from '../../js/backend.js';
 import * as profile from '../../js/profile.js';
 import * as challenge from '../../js/challenge.js';
-import { C, PX, drawSpace, drawTopHUD, drawTip, drawOrbiters, pixelizeBigs, setPixelEmoji } from '../../js/space.js';
+import { C, PX, drawSpace, drawTopHUD, drawTip, drawOrbiters, pixelizeBigs, setPixelEmoji, drawEmoji } from '../../js/space.js';
 
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 const GAME_ID = 'symmetry';
+// 이번 판 변수 (mod 라는 이름은 아래 나머지 함수가 쓰고 있어서 rule)
+const RULES = [
+  { id: 'speed', icon: '⏱', name: '스피드 퍼즐', desc: '제한 시간이 35% 줄어요 · 점수 1.5배', color: '#ffe14d', mult: 1.5 },
+  { id: 'anchor', icon: '⚓', name: '닻 조각', desc: '한 조각이 바닥에 박혀서 안 움직여요. 나머지를 맞춰요 · 1.2배', color: '#5ef2ff', mult: 1.2 },
+  { id: 'chaos', icon: '🌀', name: '뒤죽박죽', desc: '가끔 조각 하나가 제멋대로 돌아가요 · 1.3배', color: '#ff4fd8', mult: 1.3, min: 3 },
+  { id: 'nohint', icon: '🙈', name: '힌트 없음', desc: '이번 판은 힌트를 못 써요 · 점수 1.4배', color: '#ff5c7a', mult: 1.4 },
+  { id: 'extra', icon: '🧩', name: '조각 추가', desc: '조각이 더 많고 복잡해요 · 1.3배', color: '#7dff8a', mult: 1.3, min: 3 },
+];
+let rule = null, nextRule = null, chaosT = 0, warnSec = 0, wasLinked = false;
 const VS = challenge.incoming(GAME_ID);
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -155,14 +166,14 @@ const firstPiece = () => pieces.find(p => p.color === COLORS[0]) || pieces[0];
 const piecePts = p => rotate(p.base, p.rot).map(([x, y]) => [x + p.gx * U, y + p.gy * U]);
 
 // ---------- 소리 ----------
-let audio = null, muted = false;
-function initAudio() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } if (audio && audio.state === 'suspended') audio.resume(); }
+let audio = null;
+function initAudio() { if (!audio) audio = sound.context(); }
 function beep(f, d = 0.08, type = 'square', v = 0.05) {
-  if (!audio || muted) return;
+  if (!audio) return;
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(v, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + d);
-  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+  o.connect(g).connect(sound.out()); o.start(); o.stop(audio.currentTime + d);
 }
 const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'square', 0.06), i * 90));
 
@@ -171,7 +182,7 @@ let W = 0, H = 0, DPR = 1, cs = 32, cols = 10, rows = 12, bx0 = 0, by0 = 0;
 let state = 'intro', level = 1, runScore = 0, t = 0, levelTime = 0, hintsUsed = 0;
 let pieces = [], drag = null, solved = null, ghost = 0, frameDt = 0.016, over = false;
 const particles = [];
-const timeLimit = () => Math.round(80 + pieces.length * 12 - Math.min(level, 10) * 2);
+const timeLimit = () => Math.round((80 + pieces.length * 12 - Math.min(level, 10) * 2) * (rule?.id === 'speed' ? 0.65 : 1));
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -215,11 +226,32 @@ function scatter() {
 
 // ---------- 흐름 ----------
 function startLevel() {
-  pieces = genPuzzle(level) || genPuzzle(1);
-  scatter();
+  rule = nextRule ? RULES.find(m => m.id === nextRule) : shell.pickMod(RULES, level); nextRule = null;
+  pieces = genPuzzle(rule?.id === 'extra' ? level + 2 : level) || genPuzzle(1);
+  if (rule?.id === 'anchor') anchorPiece(); else scatter();
+  chaosT = 9; warnSec = 0; wasLinked = false;
   state = 'play'; levelTime = 0; hintsUsed = 0; solved = null; ghost = 0; drag = null;
   particles.length = 0;
-  $('intro').hidden = true; $('clear').hidden = true; $('hint').hidden = false; $('hint').disabled = false;
+  $('intro').hidden = true; $('clear').hidden = true; $('hint').hidden = rule?.id === 'nohint'; $('hint').disabled = false;
+  if (rule) shell.showMod(rule, level);
+  else shell.banner(`LV.${String(level).padStart(2, '0')}`, `조각 ${pieces.length}개로 대칭 도형 만들기`, { kicker: 'STAGE START', ms: 1600 });
+  sound.play('whoosh');
+}
+// 닻 조각: 정답 모양이 판 안에 들어가는 자리를 하나 골라, 그 자리에 조각 하나를 박아 둔다
+function anchorPiece() {
+  const a = pieces[pieces.length - 1];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pieces) { const b = cellBox(rotate(p.base, 0)); x0 = Math.min(x0, p.solX); y0 = Math.min(y0, p.solY); x1 = Math.max(x1, p.solX + b.w); y1 = Math.max(y1, p.solY + b.h); }
+  const ox = Math.floor(Math.random() * Math.max(1, cols - (x1 - x0) + 1)) - x0, oy = Math.floor(Math.random() * Math.max(1, rows - (y1 - y0) + 1)) - y0;
+  a.rot = 0; a.gx = ox + a.solX; a.gy = oy + a.solY; a.locked = true; clampPiece(a);
+  const placed = [a];
+  for (const p of pieces) {
+    if (p === a) continue;
+    const b = cellBox(rotate(p.base, p.rot));
+    let ok = false;
+    for (let i = 0; i < 400 && !ok; i++) { p.gx = Math.floor(Math.random() * Math.max(1, cols - b.w + 1)); p.gy = Math.floor(Math.random() * Math.max(1, rows - b.h + 1)); ok = !overlapsAny(p, placed); }
+    clampPiece(p); placed.push(p);
+  }
 }
 
 function check() {
@@ -238,7 +270,7 @@ function check() {
 function win(res) {
   solved = { ...res, t };
   state = 'won';
-  fanfare();
+  fanfare(); sound.play('win');
   $('hint').hidden = true;
   const cx = bx0 + cs * 0.5 * (cols), cy = by0 + cs * rows * 0.4;
   for (let i = 0; i < 40; i++) {
@@ -253,18 +285,18 @@ function finishLevel() {
   const limit = timeLimit(), left = Math.max(0, limit - levelTime);
   const par = limit * 0.45;
   const stars = hintsUsed ? 1 : levelTime <= par ? 3 : levelTime <= limit * 0.75 ? 2 : 1;
-  const gain = Math.max(100, 500 + level * 200 + Math.round(left * 15) - hintsUsed * 300);
+  const gain = Math.round(Math.max(100, 500 + level * 200 + Math.round(left * 15) - hintsUsed * 300) * (rule?.mult || 1));
   runScore += gain;
   $('clear').querySelector('h2').textContent = '대칭 완성!';
   setPixelEmoji($('clear').querySelector('.big'), '🪞');
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   const axisName = { v: '세로', h: '가로', d: '대각선', a: '대각선' }[solved.axis.type];
-  $('clear-msg').textContent = `${axisName} 축 대칭을 ${levelTime.toFixed(1)}초 만에 찾았어요!${hintsUsed ? ` (힌트 ${hintsUsed}번)` : ''}`;
+  $('clear-msg').textContent = `${axisName} 축 대칭을 ${levelTime.toFixed(1)}초 만에 찾았어요!${hintsUsed ? ` (힌트 ${hintsUsed}번)` : ''}${rule && rule.mult > 1 ? ` · ${rule.icon} ${rule.name} ×${rule.mult}` : ''}`;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
   const coins = profile.record(GAME_ID, { cleared: true, level, time: levelTime, par, timeLeft: left, gain });
   $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
   $('next').hidden = false; over = false;
-  showVs(); recordScore();
+  showVs(); shell.best(runScore, $('score-box')); recordScore();
   $('clear').hidden = false;
 }
 
@@ -278,7 +310,7 @@ function gameOver() {
   $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
   profile.record(GAME_ID, { cleared: false, level });
   $('next').hidden = true;
-  showVs();
+  showVs(); shell.best(runScore, $('score-box')); sound.play('wrong');
   if (runScore > 0) recordScore(); else $('rec').textContent = '';
   setTimeout(() => { $('clear').hidden = false; }, 400);
 }
@@ -307,14 +339,21 @@ challenge.showBanner(document.querySelector('#intro .card'), VS);
 $('start').onclick = () => { initAudio(); level = 1; runScore = 0; startLevel(); };
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) { level = 1; runScore = 0; over = false; } startLevel(); };
-$('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; };
+shell.init({
+  game: GAME_ID, track: 'mystery',
+  isPlaying: () => state === 'play',
+  onRestart: () => $('retry').onclick(),
+  restartLabel: '이 퍼즐 다시',
+  info: () => `LV.${level} · 조각 ${pieces.length}개 · 남은 ${Math.max(0, Math.ceil(timeLimit() - levelTime))}초${rule ? ` · ${rule.icon} ${rule.name}` : ''}`,
+});
+shell.onPause(on => { if (on && drag) release(); });
 // 힌트: 첫 조각을 정답 방향으로 돌리고, 나머지 조각이 갈 자리를 잠깐 보여준다
 $('hint').onclick = () => {
-  if (state !== 'play') return;
+  if (state !== 'play' || rule?.id === 'nohint') return;
   hintsUsed++;
-  const p0 = firstPiece();
+  const p0 = rule?.id === 'anchor' ? pieces.find(p => p.locked) || firstPiece() : firstPiece();
   p0.rot = 0; clampPiece(p0);
-  ghost = 3;
+  ghost = 3; sound.play('hint');
   beep(880, 0.1, 'triangle');
   const res = check(); if (res) win(res);
 };
@@ -337,6 +376,7 @@ canvas.addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   const i = pieceAt(x, y);
   if (i < 0) return;
+  if (pieces[i].locked) { sound.play('wrong'); shell.banner('⚓ 박혀 있는 조각', '이 조각은 못 움직여요. 나머지를 맞춰요!', { ms: 1400, color: '#5ef2ff' }); return; }
   const p = pieces.splice(i, 1)[0]; pieces.push(p);     // 맨 위로
   canvas.setPointerCapture(e.pointerId);
   drag = { p, sx: x, sy: y, gx: p.gx, gy: p.gy, t: performance.now(), moved: false };
@@ -361,7 +401,16 @@ function release() {
   }
   drag = null;
   const res = check();
-  if (res) win(res);
+  if (res) return win(res);
+  const linked = allLinked();
+  if (linked && !wasLinked) { sound.play('pop'); }
+  wasLinked = linked;
+}
+// 겹치지 않고 모두 붙어 있는지 (대칭은 아직)
+function allLinked() {
+  const set = new Set();
+  for (const p of pieces) for (const [x, y] of piecePts(p)) { const k = key(x, y); if (set.has(k)) return false; set.add(k); }
+  return connected(set);
 }
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
@@ -412,10 +461,12 @@ function render() {
     const count = new Map();
     for (const p of pieces) for (const [x, y] of piecePts(p)) { const k = key(x, y); count.set(k, (count.get(k) || 0) + 1); }
     const bad = new Set([...count].filter(([, n]) => n > 1).map(([k]) => k));
-    for (const p of pieces) drawPiece(piecePts(p), p.color[0], drag && drag.p === p ? '#ffffff' : p.color[1], drag && drag.p === p ? 0.85 : 1, bad);
+    for (const p of pieces) drawPiece(piecePts(p), p.color[0], drag && drag.p === p ? '#ffffff' : p.locked ? '#ffffff' : p.color[1], drag && drag.p === p ? 0.85 : 1, bad);
+    for (const p of pieces) if (p.locked) { const pts = piecePts(p); const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length; drawEmoji(ctx, '⚓', sx(cx), sy(cy), Math.max(16, cs * 0.6), 10); }
+    for (const p of pieces) if (p.spin > 0) { const pts = piecePts(p); const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length; ctx.strokeStyle = C.mag; ctx.lineWidth = 3; ctx.globalAlpha = p.spin; ctx.beginPath(); ctx.arc(sx(cx), sy(cy), cs * (1.6 - p.spin * 0.6), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
     // 힌트: 다른 조각들이 갈 자리 (첫 조각 기준)
     if (ghost > 0 && pieces.length) {
-      const p0 = firstPiece();
+      const p0 = rule?.id === 'anchor' ? pieces.find(p => p.locked) || firstPiece() : firstPiece();
       for (const p of pieces) {
         if (p === p0) continue;
         const gx = p0.gx + p.solX - p0.solX, gy = p0.gy + p.solY - p0.solY;
@@ -438,7 +489,7 @@ function render() {
     }
     for (const q of particles) { ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x), Math.round(q.y), 6, 6); }
     const left = Math.max(0, Math.ceil(timeLimit() - levelTime));
-    drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct: state === 'play' ? Math.max(0, 1 - levelTime / timeLimit()) : 1, label: `조각 ${pieces.length}개`, color: left <= 10 ? C.red : C.cyan });
+    drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct: state === 'play' ? Math.max(0, 1 - levelTime / timeLimit()) : 1, label: `${rule ? rule.icon + ' ' : ''}조각 ${pieces.length}개${state === 'play' ? (allLinked() ? ' · 연결 ✓' : '') : ''}`, color: left <= 10 ? C.red : C.cyan });
     if (state === 'play') {
       if (levelTime < 5) drawTip(ctx, W, H - 108, '끌어서 옮기고, 톡 눌러서 돌려요');
       else if (left <= 10 && Math.floor(t * 4) % 2) drawTip(ctx, W, H - 108, `서둘러요! ${left}초`);
@@ -453,9 +504,26 @@ function render() {
 function update(dt) {
   t += dt; frameDt = dt;
   ghost = Math.max(0, ghost - dt);
+  for (const p of pieces) if (p.spin > 0) p.spin = Math.max(0, p.spin - dt * 1.5);
   if (state === 'play') {
     levelTime += dt;
     if (levelTime >= timeLimit()) gameOver();
+    const leftS = Math.ceil(timeLimit() - levelTime);
+    if (leftS <= 5 && leftS !== warnSec) { warnSec = leftS; sound.play('tick'); }
+    if (rule?.id === 'chaos') {
+      chaosT -= dt;
+      if (chaosT <= 0) {
+        chaosT = 10 + Math.random() * 5;
+        const cand = pieces.filter(p => !p.locked && (!drag || drag.p !== p));
+        const p = cand[Math.floor(Math.random() * cand.length)];
+        if (p) {
+          const b0 = cellBox(rotate(p.base, p.rot)); p.rot = (p.rot + 1) % 4; const b1 = cellBox(rotate(p.base, p.rot));
+          p.gx += Math.round((b0.w - b1.w) / 2); p.gy += Math.round((b0.h - b1.h) / 2); clampPiece(p); p.spin = 1;
+          sound.play('taunt');
+          const res = check(); if (res) win(res);
+        }
+      }
+    }
   }
   for (let i = particles.length - 1; i >= 0; i--) {
     const q = particles[i]; q.life -= dt;
@@ -467,7 +535,7 @@ function update(dt) {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (!document.hidden) { update(dt); render(); }
+  if (!document.hidden) { if (!shell.paused()) update(dt); render(); }
   requestAnimationFrame(loop);
 }
 resize();
@@ -476,7 +544,7 @@ pixelizeBigs();
 requestAnimationFrame(loop);
 
 // 개발/테스트용 훅
-window.__game = { get state() { return state; }, get pieces() { return pieces; }, get level() { return level; }, get runScore() { return runScore; },
-  startLevel, check, setLevel: v => { level = v; }, solve: () => { const p0 = pieces[0]; for (const p of pieces) { p.rot = 0; p.gx = p0.gx + p.solX - p0.solX; p.gy = p0.gy + p.solY - p0.solY; } }, genPuzzle, symmetryAxis };
+window.__game = { get t() { return t; }, get mod() { return rule; }, setMod(id) { nextRule = id; rule = RULES.find(m => m.id === id) || null; }, get state() { return state; }, get pieces() { return pieces; }, get level() { return level; }, get runScore() { return runScore; },
+  startLevel, check, tryWin: () => { const r = check(); if (r) win(r); return !!r; }, setLevel: v => { level = v; }, solve: () => { const p0 = pieces.find(p => p.locked) || pieces[0]; for (const p of pieces) { p.rot = 0; p.gx = p0.gx + p.solX - p0.solX; p.gy = p0.gy + p.solY - p0.solY; } }, genPuzzle, symmetryAxis };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../../sw.js').catch(() => {});

@@ -9,26 +9,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=1">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 </head>
 <body>
 <canvas id="game" aria-label="붕어빵 게임 화면"></canvas>
 <a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
-<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
 
 <section id="intro" class="overlay">
   <div class="card">
     <div class="big">🐟</div>
     <h1>우주 붕어빵 포차</h1>
     <p>외계인 손님들이 줄을 섰어요!<br>바삭한 금빛 붕어빵으로 목표 매출을 채우세요.</p>
+    <ol class="howto">
+      <li><i>🥣</i><b>반죽 + 속</b>틀을 두 번 톡톡</li>
+      <li><i>🔄</i><b>노란 칸!</b>노란 칸에서 뒤집고 꺼내요</li>
+      <li><i>🛸</i><b>손님에게</b>쟁반 붕어빵을 눌러요</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li>틀을 누르면 <b>반죽</b>, 한 번 더 누르면 아래에서 고른 <b>속</b>이 들어가요</li>
-      <li>게이지가 <b>노란 칸</b>일 때 눌러서 뒤집고, 또 노란 칸일 때 꺼내요</li>
-      <li>쟁반의 붕어빵을 누르면 주문한 손님에게 가요</li>
+      <li>속은 아래 재료 버튼에서 골라요 · 속 안 넣으면 앙꼬 없는 붕어빵</li>
       <li>금빛 5개 연속이면 <b>황금 붕어빵 타임</b> (값 2배)</li>
-      <li>너무 오래 두면… 불나요 🔥 · 속 안 넣으면 앙꼬 없는 붕어빵</li>
+      <li>너무 오래 두면 불나요 🔥 · 손님은 기다리다 화내고 가요 (−80)</li>
       <li>보라 고양이가 쟁반을 노려요. 눌러서 쫓아내요! (+50)</li>
+      <li>레벨 2부터 <b>이번 판 변수</b>: 🚀 러시아워 · 👑 VIP · 🔥 화력 최대 · 🐱 고양이 습격 · 💸 팁 대방출</li>
     </ul>
+    </details>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
     <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
@@ -50,6 +55,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=2"></script>
+<script type="module" src="game.js?v=3"></script>
 </body>
 </html>

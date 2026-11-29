@@ -4,6 +4,8 @@ import * as profile from '../../js/profile.js';
 import * as challenge from '../../js/challenge.js';
 import { drawSpace, drawOrbiters, drawFlyers, emojiSprite, pixelizeBigs, setPixelEmoji, C } from '../../js/space.js';
 import { THEMES } from './themes.js';
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 
 const GAME_ID = 'escape';
 const VS = challenge.incoming(GAME_ID);
@@ -98,10 +100,10 @@ const ITEMS = Object.fromEntries(Object.keys(ITEM_BASE).map(k => [k, (TH.items &
 const iname = k => ITEMS[k][1];
 const has = k => S.items.includes(k);
 const F = S.f;
-const elapsed = () => S.started ? S.acc + (S.done ? 0 : (performance.now() - S.t0) / 1000) + S.penalty : 0;
+const elapsed = () => S.started ? S.acc + (S.done || S.paused ? 0 : (performance.now() - S.t0) / 1000) + S.penalty : 0;
 const RUN_KEY = 'gp-escape-run:' + DAY;
 function saveRun() {
-  try { localStorage.setItem(RUN_KEY, JSON.stringify({ room: S.room, f: S.f, items: S.items, acc: S.acc + (performance.now() - S.t0) / 1000, penalty: S.penalty, hints: S.hints, trolls: S.trolls, done: S.done })); } catch {}
+  try { localStorage.setItem(RUN_KEY, JSON.stringify({ room: S.room, f: S.f, items: S.items, acc: S.acc + (S.paused ? 0 : (performance.now() - S.t0) / 1000), penalty: S.penalty, hints: S.hints, trolls: S.trolls, done: S.done })); } catch {}
 }
 function loadRun() { try { return JSON.parse(localStorage.getItem(RUN_KEY)); } catch { return null; } }
 
@@ -156,14 +158,14 @@ function wrong(name, msg) { S.lock[name] = Date.now() + LOCK_MS; sfx('bad'); say
 let audio = null;
 function tone(seq, type = 'square', vol = 0.1) {
   try {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
+    if (!audio) audio = sound.context();
+    if (!audio) return;
     const now = audio.currentTime;
     for (const [dt, f0, f1, len] of seq) {
       const o = audio.createOscillator(), g = audio.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, now + dt); o.frequency.exponentialRampToValueAtTime(f1, now + dt + len);
       g.gain.setValueAtTime(vol, now + dt); g.gain.exponentialRampToValueAtTime(0.0001, now + dt + len);
-      o.connect(g); g.connect(audio.destination); o.start(now + dt); o.stop(now + dt + len + 0.02);
+      o.connect(g); g.connect(sound.out()); o.start(now + dt); o.stop(now + dt + len + 0.02);
     }
   } catch {}
 }
@@ -746,6 +748,7 @@ function finish() {
   $('clear-ending').textContent = TH.story.ending;
   $('clear-msg').textContent = `${fmt(sec)} 만에 방 3개 탈출!${S.hints ? ` (힌트 ${S.hints}번)` : ''}${S.trolls ? ` · 수상한 버튼 ${S.trolls}번 눌림 🤪` : ''}`;
   $('score-box').innerHTML = `${score.toLocaleString()}점`;
+  shell.best(score, $('score-box'));
   if (first) {
     const coins = profile.record(GAME_ID, { cleared: true, level: 3, time: sec, par: 900, gain: Math.round(score / 2) });
     $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙 (오늘 첫 탈출)</small>`);
@@ -768,7 +771,7 @@ async function recordScore(score) {
 function updateRoomName() { $('room-name').textContent = `${TH.emoji} ${TH.rooms[S.room - 1]} (${S.room}/3)`; }
 function begin(saved) {
   for (const k of Object.keys(F)) delete F[k];
-  Object.assign(S, { started: true, done: false, room: 1, items: [], acc: 0, penalty: 0, hints: 0, trolls: 0, lock: {}, sw: null, mascotN: 0 });
+  Object.assign(S, { started: true, done: false, paused: false, room: 1, items: [], acc: 0, penalty: 0, hints: 0, trolls: 0, lock: {}, sw: null, mascotN: 0 });
   if (saved) { Object.assign(F, saved.f || {}); Object.assign(S, { room: saved.room || 1, items: saved.items || [], acc: saved.acc || 0, penalty: saved.penalty || 0, hints: saved.hints || 0, trolls: saved.trolls || 0 }); }
   S.t0 = performance.now();
   renderInv(); updateRoomName();
@@ -778,6 +781,17 @@ function begin(saved) {
   saveRun();
 }
 $('start').onclick = () => { tone([[0, 400, 800, 0.1]]); begin(null); };
+document.querySelector('.esc-top a.back')?.remove();
+shell.init({
+  game: GAME_ID, track: 'mystery', inline: document.querySelector('.esc-top'),
+  isPlaying: () => S.started && !S.done && $('intro').hidden,
+  info: () => `${TH.rooms[S.room - 1]} (${S.room}/3) · ${fmt(elapsed())} · 멈춘 동안 시간도 멈춰요`,
+});
+shell.onPause(on => {
+  if (!S.started || S.done) return;
+  if (on && !S.paused) { S.acc += (performance.now() - S.t0) / 1000; S.paused = true; saveRun(); }
+  else if (!on && S.paused) { S.t0 = performance.now(); S.paused = false; }
+});
 $('resume').onclick = () => { tone([[0, 400, 800, 0.1]]); begin(loadRun()); };
 $('again').onclick = () => begin(null);
 addEventListener('pagehide', () => { if (S.started && !S.done) saveRun(); });

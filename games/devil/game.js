@@ -2,10 +2,19 @@
 import * as backend from '../../js/backend.js';
 import * as profile from '../../js/profile.js';
 import * as challenge from '../../js/challenge.js';
-import { C, PX, KR, drawSpace, drawTopHUD, drawTip, pixelizeBigs, setPixelEmoji } from '../../js/space.js';
+import { C, PX, KR, drawSpace, drawTopHUD, drawTip, pixelizeBigs, setPixelEmoji, drawEmoji } from '../../js/space.js';
 import { LEVELS } from './levels.js';
 
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 const GAME_ID = 'devil';
+// 이번 판 변수: 스테이지 3부터 가끔. 지도와 함정은 그대로라 깰 수 있는 건 똑같다.
+const MODS = [
+  { id: 'fog', icon: '🌫', name: '짙은 안개', desc: '내 주변만 보여요. 함정이 더 무섭쥬? · 1.25배', color: '#9a93c9', mult: 1.25 },
+  { id: 'feather', icon: '🪶', name: '깃털 중력', desc: '몸이 가벼워서 둥실둥실 · 1.15배', color: '#5ef2ff', mult: 1.15 },
+  { id: 'speed', icon: '⏩', name: '스피드런', desc: '빨리 깰수록 시간 보너스 두 배', color: '#ffe14d', mult: 1 },
+];
+let mod = null, nextMod = null, graves = [];
 const VS = challenge.incoming(GAME_ID);
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -17,14 +26,14 @@ const RUN = 6, GRAV = 52, JUMP = 17, MAXFALL = 22, COYOTE = 0.09, BUFFER = 0.12;
 const TAUNTS = ['ㅋㅋㅋ', '킹받쥬?', '못하쥬?', '안돼쥬~', '그럴 줄 알았쥬', '한 번 더?', '아깝쥬?', '눈물 나쥬?'];
 
 // ---------- 소리 ----------
-let audio = null, muted = false;
-function initAudio() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } if (audio && audio.state === 'suspended') audio.resume(); }
+let audio = null, muted = false;   // muted: 시뮬레이션 중 소리 끄기
+function initAudio() { if (!audio) audio = sound.context(); }
 function beep(f, d = 0.08, type = 'square', v = 0.05, slide = 0) {
   if (!audio || muted) return;
   const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
   o.type = type; o.frequency.setValueAtTime(f, now); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), now + d);
   g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
-  o.connect(g).connect(audio.destination); o.start(); o.stop(now + d);
+  o.connect(g).connect(sound.out()); o.start(); o.stop(now + d);
 }
 
 // ---------- 상태 ----------
@@ -86,16 +95,21 @@ function startRun(from = 0) {
   startLevel();
 }
 function startLevel() {
-  deaths = 0; levelTime = 0; state = 'play'; winT = 0;
+  deaths = 0; levelTime = 0; state = 'play'; winT = 0; graves = [];
+  mod = nextMod ? MODS.find(m => m.id === nextMod) : (Math.random() < 0.5 ? shell.pickMod(MODS, level + 1, { from: 3 }) : null); nextMod = null;
   buildLevel();
   $('intro').hidden = true; $('clear').hidden = true;
   $('pad').hidden = false;
   popText(`STAGE ${level + 1}`, P.x + 2, 3.2, C.yel, 18, 1.6);
   popText(L.name, P.x + 2, 4.2, '#ffffff', 16, 1.6);
+  if (mod) shell.showMod(mod, level + 1);
+  sound.play('whoosh');
 }
 function die(msg) {
   if (state !== 'play') return;
   state = 'dead'; deadT = 0.9; deaths++; totalDeaths++;
+  graves.push({ x: P.x + PW / 2, y: P.y + PH / 2 }); if (graves.length > 12) graves.shift();
+  if (!muted) { sound.play('taunt'); if (navigator.vibrate) try { navigator.vibrate(60); } catch {} }
   deathMsg = msg || TAUNTS[Math.floor(Math.random() * TAUNTS.length)];
   shake = 10;
   beep(330, 0.25, 'sawtooth', 0.06, -250);
@@ -108,12 +122,13 @@ function die(msg) {
 function win() {
   state = 'won'; winT = 0;
   beep(523, 0.1); setTimeout(() => beep(784, 0.12), 90); setTimeout(() => beep(1047, 0.18), 180);
+  if (!muted) sound.play('win');
   setTimeout(finishLevel, 900);
 }
 function finishLevel() {
   state = 'clear';
   $('pad').hidden = true;
-  const gain = Math.max(200, 1000 + level * 150 - deaths * 40) + Math.max(0, Math.round((40 - levelTime) * 5));
+  const gain = Math.round((Math.max(200, 1000 + level * 150 - deaths * 40) + Math.max(0, Math.round((40 - levelTime) * (mod?.id === 'speed' ? 10 : 5)))) * (mod?.mult || 1));
   runScore += gain;
   const last = level === LEVELS.length - 1;
   $('clear').querySelector('h2').textContent = last ? '전 스테이지 클리어!!' : `STAGE ${level + 1} 클리어`;
@@ -128,7 +143,8 @@ function finishLevel() {
   over = last;
   if (level + 1 > (saved.level || 0)) saved.level = Math.min(level + 1, LEVELS.length - 1);
   persist();
-  showVs(); recordScore();
+  showVs(); shell.best(runScore, $('score-box')); recordScore();
+  if (mod && mod.mult > 1) $('clear-msg').textContent += ` · ${mod.icon} ${mod.name} ×${mod.mult}`;
   $('clear').hidden = false;
 }
 function persist() { try { localStorage.setItem('devil-save', JSON.stringify(saved)); } catch {} }
@@ -162,7 +178,14 @@ $('start').onclick = () => startRun(0);
 $('continue').onclick = () => startRun(saved.level || 0);
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) startRun(0); else startLevel(); };
-$('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; };
+shell.init({
+  game: GAME_ID, track: 'troll', countdown: true,
+  isPlaying: () => state === 'play' || state === 'dead',
+  onRestart: () => startLevel(),
+  restartLabel: '이 스테이지 처음부터',
+  info: () => `STAGE ${level + 1} · 💀 ${deaths}번${mod ? ` · ${mod.icon} ${mod.name}` : ''}`,
+});
+shell.onPause(on => { if (on) { input.left = input.right = input.jump = false; for (const b of document.querySelectorAll('[data-key].on')) b.classList.remove('on'); } });
 
 // ---------- 입력 (화면 버튼 + 키보드) ----------
 for (const b of document.querySelectorAll('[data-key]')) {
@@ -273,8 +296,9 @@ function step(dt) {
   if (dir) P.face = dir;
   P.coyote = P.ground ? COYOTE : Math.max(0, P.coyote - dt);
   P.buffer = Math.max(0, P.buffer - dt);
-  if (P.buffer > 0 && P.coyote > 0) { P.vy = -JUMP; P.buffer = 0; P.coyote = 0; P.ground = false; P.cut = false; beep(520, 0.07, 'square', 0.04, 300); }
-  P.vy = Math.min(MAXFALL, P.vy + GRAV * dt);
+  const feather = mod?.id === 'feather' && !muted;
+  if (P.buffer > 0 && P.coyote > 0) { P.vy = -JUMP * (feather ? 0.9 : 1); P.buffer = 0; P.coyote = 0; P.ground = false; P.cut = false; beep(520, 0.07, 'square', 0.04, 300); }
+  P.vy = Math.min(MAXFALL * (feather ? 0.75 : 1), P.vy + GRAV * (feather ? 0.8 : 1) * dt);
   // 가로 이동
   P.x += P.vx * dt;
   if (P.vx > 0) { const tx = Math.floor(P.x + PW); for (let ty = Math.floor(P.y + 0.01); ty <= Math.floor(P.y + PH - 0.01); ty++) if (solid(tx, ty)) { P.x = tx - PW; break; } }
@@ -415,6 +439,7 @@ function render() {
   if (fakeDoor) drawDoor(fakeDoor, true);
   if (door && state !== 'won') drawDoor(door, false);
   else if (door) { ctx.globalAlpha = Math.max(0, 1 - winT * 2); drawDoor(door, false); ctx.globalAlpha = 1; }
+  for (const g of graves) { ctx.globalAlpha = 0.55; drawEmoji(ctx, '💀', sx(g.x), sy(g.y), Math.max(14, T * 0.55), 8); ctx.globalAlpha = 1; }
   if (state === 'play' || (state === 'won' && winT < 0.4)) drawPlayer();
   for (const q of particles) { ctx.fillStyle = q.c; const s = q.big ? T : Math.max(3, T / 6); ctx.globalAlpha = q.big ? q.life / 0.3 * 0.6 : 1; ctx.fillRect(sx(q.x) - s / 2, sy(q.y) - s / 2, s, s); ctx.globalAlpha = 1; }
   for (const q of popups) {
@@ -424,9 +449,15 @@ function render() {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+  if (mod?.id === 'fog') {
+    const r = T * 4.2, x = sx(P.x + PW / 2), y = sy(P.y + PH / 2);
+    const g = ctx.createRadialGradient(x, y, r * 0.35, x, y, r);
+    g.addColorStop(0, 'rgba(4,3,14,0)'); g.addColorStop(1, 'rgba(4,3,14,.95)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   // 아래 화면 밖으로 떨어지는 부분 가리기
   ctx.fillStyle = 'rgba(7,6,26,.5)'; ctx.fillRect(0, sy(ROWS), W, H - sy(ROWS));
-  drawTopHUD(ctx, W, { level: level + 1, sub: `💀 ${deaths} · ${levelTime.toFixed(1)}초`, pct: (level + (state === 'won' || state === 'clear' ? 1 : 0)) / LEVELS.length, label: L.name, color: C.mag });
+  drawTopHUD(ctx, W, { level: level + 1, sub: `💀 ${deaths} · ${levelTime.toFixed(1)}초${mod ? ' · ' + mod.icon : ''}`, pct: (level + (state === 'won' || state === 'clear' ? 1 : 0)) / LEVELS.length, label: L.name, color: C.mag });
   if (state === 'dead') {
     ctx.font = `${Math.min(34, W / 10)}px ${KR}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 6; ctx.strokeStyle = '#07061a'; const y = sy(3.4);
@@ -444,7 +475,7 @@ function drawTileAt(x, y) {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (!document.hidden) { update(dt); render(); }
+  if (!document.hidden) { if (!shell.paused()) update(dt); render(); }
   requestAnimationFrame(loop);
 }
 resize();
@@ -453,7 +484,7 @@ pixelizeBigs();
 requestAnimationFrame(loop);
 
 // 개발/테스트용 훅
-window.__game = { get state() { return state; }, get level() { return level; }, get deaths() { return deaths; }, get P() { return P; }, get runScore() { return runScore; },
+window.__game = { get t() { return t; }, get mod() { return mod; }, setMod(id) { nextMod = id; mod = MODS.find(m => m.id === id) || null; }, startLevel, get state() { return state; }, get level() { return level; }, get deaths() { return deaths; }, get P() { return P; }, get runScore() { return runScore; },
   input, startRun, setLevel: v => { level = v; startLevel(); }, get door() { return door; }, get traps() { return traps; }, get spikes() { return spikes; }, get hazards() { return hazards; }, get reverseOn() { return reverseOn; }, solid,
   // 빠른 시뮬레이션: policy(time, P) → {left,right,jump}. 결과 'won' | 'dead' | 'timeout'
   sim(lv, presetDeaths, policy, maxT = 30) {

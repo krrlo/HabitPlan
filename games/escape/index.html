@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="../../hub.css?v=14">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
@@ -41,15 +41,20 @@
     <h1>오늘의 방탈출</h1>
     <p id="theme-name" class="theme-name"></p>
     <p>방 3개를 차례로 탈출하는 이야기예요.<br>단서를 이어서 마지막 문까지 열어보세요!</p>
+    <ol class="howto">
+      <li><i>🔍</i><b>눌러서 조사</b>방 안 물건을 톡</li>
+      <li><i>🎒</i><b>아이템 사용</b>맞는 곳을 누르면 자동</li>
+      <li><i>🚪</i><b>3개의 방</b>마지막 문까지 탈출</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li>방 안의 물건을 <b>눌러서</b> 조사해요</li>
-      <li>얻은 아이템은 맞는 곳을 누르면 <b>자동으로 사용</b>돼요</li>
       <li>매일 자정(한국 시간) <b>주제와 정답이 바뀌어요</b></li>
       <li>틀리면 자물쇠가 <b>4초 동안 과열</b>돼요</li>
-      <li>중간에 나가도 <b>이어하기</b>로 계속할 수 있어요</li>
+      <li>중간에 나가도 <b>이어하기</b>로 계속할 수 있어요 · ⏸ 누르면 시간도 멈춰요</li>
       <li>막히면 💡 힌트 (20코인, 코인이 없으면 +30초)</li>
       <li>수상한 버튼은… 누르지 마세요. 진짜로.</li>
     </ul>
+    </details>
     <p id="today" class="today"></p>
     <div id="who" class="who"></div>
     <button id="resume" type="button" class="primary" hidden>이어하기</button>
@@ -81,6 +86,6 @@
 </section>
 
 <div id="toast" role="status"></div>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=4"></script>
 </body>
 </html>

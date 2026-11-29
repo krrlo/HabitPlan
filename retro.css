@@ -302,3 +302,28 @@ b{font-weight:400;color:var(--yel)}
   .gp-card>.gp-sound{grid-column:2;grid-row:1 / span 5}
   .gp-card>.gp-keys{grid-column:2;grid-row:6}
 }
+
+/* ===== 허브: 게임 카드 특징 표시 + 넓은 화면 2단 ===== */
+.gtags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.gtag{font-size:.72rem;color:var(--cyan);padding:2px 6px;box-shadow:inset 0 0 0 2px rgba(94,242,255,.35);line-height:1.5}
+.game:nth-child(2n) .gtag{color:#ff9be8;box-shadow:inset 0 0 0 2px rgba(255,79,216,.35)}
+.game{transition:transform .12s steps(2)}
+@media (hover:hover){.game:hover{transform:translateY(-3px)}.game:hover .thumb{--c:var(--yel)}}
+@media (min-width: 960px) {
+  .hero .in{max-width:1040px}
+  .wrap{max-width:1040px;display:grid;grid-template-columns:360px 1fr;column-gap:40px;align-items:start}
+  .wrap>.notice{grid-column:1 / -1}
+  .wrap>.zone-me{position:sticky;top:20px}
+  .wrap>.zone-gap{display:none}
+  .wrap>.zone-games{grid-column:2}
+  .list{display:grid!important;grid-template-columns:1fr 1fr;gap:34px 22px}
+  .game{display:grid!important;grid-template-columns:82px 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:14px;align-items:start}
+  .game .thumb{grid-row:1 / span 4}
+  .game .info{display:contents}
+  .game .info>*{grid-column:2}
+  .game .info>.btns{grid-column:1 / -1;grid-row:5;margin-top:12px;display:grid;grid-template-columns:1fr auto;align-self:end}
+  .game .btns a,.game .btns button{white-space:nowrap}
+}
+/* 배경 행성이 제목 글자 뒤로 지나가도 읽히게 */
+.zone-h{position:relative;z-index:1;padding:6px 6px 6px 0;background:linear-gradient(90deg,rgba(7,6,26,.88),rgba(7,6,26,.55) 70%,rgba(7,6,26,0))}
+.gp-card a.btn{text-decoration:none;display:block;text-align:center}

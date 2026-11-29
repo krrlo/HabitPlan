@@ -43,6 +43,13 @@ function renderAccount() {
 
 // ---------- 게임 목록 ----------
 const bestEls = {};
+// 카드에 붙는 짧은 특징 표시
+const TAGS = {
+  pig: ['액션', '🎲 매 판 변수', '업그레이드'], sewing: ['손맛', '🎲 매 판 변수', '콤보'], carpet: ['액션', '🎲 매 판 변수', '보물'],
+  escape: ['추리', '📅 매일 새 방'], bungeo: ['장사', '🎲 매 판 변수', 'VIP 손님'], symmetry: ['퍼즐', '🎲 매 판 변수'],
+  devil: ['플랫폼', '킹받음 주의'], twist: ['발상 전환', '31문제', '📅 데일리'],
+};
+const localBest = id => { try { return (JSON.parse(localStorage.getItem('gp-best-v1') || '{}') || {})[id]; } catch { return undefined; } };
 function renderList() {
   const list = $('list');
   list.textContent = '';
@@ -56,6 +63,9 @@ function renderList() {
     thumb.style.background = g.color;
     const info = el('div', 'info');
     info.append(el('h3', '', g.name), el('p', '', g.desc));
+    const tags = el('div', 'gtags');
+    for (const tg of TAGS[g.id] || []) tags.append(el('span', 'gtag', tg));
+    if (tags.childNodes.length) info.append(tags);
     const best = el('div', 'best');
     bestEls[g.id] = best;
     info.append(best);
@@ -79,11 +89,12 @@ async function refreshBest() {
   for (const g of GAMES) {
     const b = bestEls[g.id];
     if (!b) continue;
-    b.textContent = '';
+    const lb = localBest(g.id);
+    b.textContent = lb ? `이 기기 최고 ${lb.toLocaleString()}점` : '';
     if (!backend.configured || !backend.user()) continue;
     try {
       const s = await backend.myBest(g.id);
-      if (s != null) b.textContent = `내 최고 기록 ${s.toLocaleString()}점`;
+      if (s != null) b.textContent = `내 최고 기록 ${Math.max(s, lb || 0).toLocaleString()}점`;
     } catch {}
   }
 }

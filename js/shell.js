@@ -27,7 +27,7 @@ export function init(opts) {
   btn.type = 'button'; btn.id = 'gp-menu'; btn.className = 'back gp-menu';
   btn.setAttribute('aria-label', '메뉴'); btn.innerHTML = ICON.menu;
   if (old) { old.hidden = true; old.after(btn); } else document.body.append(btn);
-  if (o.inline) { btn.classList.add('inline'); o.inline.append(btn); }
+  if (o.inline) { btn.classList.add('inline'); o.inline.prepend(btn); }
   for (const m of document.querySelectorAll('.mute:not(.tool)')) m.hidden = true;
 
   menu = document.createElement('section');

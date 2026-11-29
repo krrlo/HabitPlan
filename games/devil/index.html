@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=1">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 </head>
 <body>
 <canvas id="game" aria-label="킹받쥬 점프 게임 화면"></canvas>
@@ -30,13 +30,19 @@
     <div class="big">😈</div>
     <h1>킹받쥬 점프</h1>
     <p>문까지 걸어가기만 하면 끝!<br>…그게 될 리가 없쥬?</p>
+    <ol class="howto">
+      <li><i>🕹</i><b>◀ ▶ ▲</b>PC는 방향키·스페이스</li>
+      <li><i>🚪</i><b>문까지!</b>도착하면 클리어</li>
+      <li><i>💀</i><b>외워요</b>죽은 자리에 해골 표시</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li><b>◀ ▶</b>로 움직이고 <b>▲</b>로 점프 (PC는 방향키·스페이스)</li>
       <li>바닥이 꺼지고, 가시가 솟고, 문이 도망가요</li>
-      <li>죽어도 바로 다시 시작 · 함정은 외우면 돼요</li>
-      <li>근데 <b>한 번 죽으면 함정이 바뀌는</b> 곳도 있어요 😏</li>
+      <li>죽어도 바로 다시 시작 · 근데 <b>한 번 죽으면 함정이 바뀌는</b> 곳도 있어요 😏</li>
       <li>스테이지 10개 · 적게 죽고 빨리 깰수록 고득점</li>
+      <li>스테이지 3부터 가끔 <b>이번 판 변수</b>: 🌫 짙은 안개 · 🪶 깃털 중력 · ⏩ 스피드런</li>
     </ul>
+    </details>
     <div id="total-deaths" class="deaths"></div>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">처음부터 시작</button>
@@ -61,6 +67,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>
