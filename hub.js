@@ -162,9 +162,10 @@ $('me-form').onsubmit = async e => {
   msg.className = 'msg'; msg.textContent = '';
   btn.disabled = true;
   try {
-    const nick = await backend.updateNickname($('me-nick').value);
+    const { nick, synced } = await backend.updateNickname($('me-nick').value);
     $('me-nick').value = nick;
-    msg.className = 'msg ok'; msg.textContent = '닉네임을 바꿨어요!';
+    msg.className = synced ? 'msg ok' : 'msg';
+    msg.textContent = synced ? '닉네임을 바꿨어요! 랭킹 이름도 같이 바뀌었어요.' : '닉네임은 바꿨지만 랭킹 이름은 아직 그대로예요. (Supabase에 docs/supabase-nickname.sql 실행이 필요해요)';
     renderAccount(); refreshBest(); profile.save(profile.load());   // 공개 프로필 닉네임도 같이
   } catch (err) { msg.textContent = err.message; }
   btn.disabled = false;
@@ -342,7 +343,16 @@ document.addEventListener('keydown', e => {
 // 카카오/구글 로그인에서 돌아온 경우 먼저 로그인 상태로 만든다
 const oauth = backend.configured ? await backend.consumeOAuthRedirect() : null;
 $('notice').hidden = backend.configured;
-backend.onAuthChange(() => { renderAccount(); refreshBest(); });
+backend.onAuthChange(() => { renderAccount(); refreshBest(); healRankName(); });
+// 예전에 닉네임을 바꿨는데 랭킹에 옛 이름이 남은 경우를 위해, 접속할 때 한 번 조용히 맞춰준다
+function healRankName() {
+  const u = backend.configured && backend.user();
+  if (!u) return;
+  const key = 'gp-rankname:' + u.id;
+  try { if (sessionStorage.getItem(key) === u.nickname) return; } catch {}
+  backend.syncRankName(u.nickname).then(ok => { if (ok) { try { sessionStorage.setItem(key, u.nickname); } catch {} refreshBest(); } }).catch(() => {});
+}
+healRankName();
 renderAccount();
 renderList();
 if (oauth && oauth.ok) {

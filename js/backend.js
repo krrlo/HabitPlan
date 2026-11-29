@@ -132,11 +132,33 @@ export async function updateNickname(nickname) {
   if (!s || !token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
   const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data: { nickname: nick } } });
   writeSession({ ...readSession(), user: d });
-  await Promise.all([
-    call(`/rest/v1/scores?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } }).catch(() => {}),
-    call(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } }).catch(() => {}),
-  ]);
-  return nick;
+  // 공개 프로필 이름도 같이 (docs/supabase-social.sql)
+  call(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } }).catch(() => {});
+  const synced = await syncRankName(nick, token);
+  return { nick, synced };
+}
+
+// 랭킹(점수 기록)에 남아 있는 내 닉네임을 지금 닉네임으로 맞춘다.
+// 서버 함수 set_my_nickname (docs/supabase-nickname.sql)이 내 점수 기록 전체를 한 번에 바꾼다.
+// 반환: true = 맞춤, false = 서버 설정이 안 돼서 못 맞춤
+export async function syncRankName(nick, token) {
+  nick = nick || (user() && user().nickname);
+  token = token || await freshToken();
+  if (!nick || !token) return false;
+  try {
+    await call('/rest/v1/rpc/set_my_nickname', { method: 'POST', token, body: { new_nick: nick } });
+    return true;
+  } catch (err) {
+    if (!/set_my_nickname|schema cache|function/i.test(err.message)) throw err;
+  }
+  // 서버 함수가 없으면 예전 방식으로 시도 (update 권한이 있어야 실제로 바뀐다)
+  try {
+    const s = readSession();
+    const rows = await call(`/rest/v1/scores?user_id=eq.${encodeURIComponent(s.user.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=representation' }, body: { nickname: nick } });
+    if (Array.isArray(rows) && rows.length) return true;
+    const mine = await call(`/rest/v1/scores?select=id&user_id=eq.${encodeURIComponent(s.user.id)}&limit=1`, { token });
+    return !(Array.isArray(mine) && mine.length);     // 기록이 하나도 없으면 맞출 것도 없음
+  } catch { return false; }
 }
 
 // 회원탈퇴: 서버 함수가 계정과 점수를 지운다 (docs/supabase-account.sql)
