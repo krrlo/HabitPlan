@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>딱 10초 멈추쥬</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=15">
+</head>
+<body>
+<canvas id="game" aria-label="딱 10초 멈추쥬 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">⏱️</div>
+    <h1>딱 10초 멈추쥬</h1>
+    <p>초시계를 <b>정확히 10.00초</b>에 멈추면 끝!<br>…근데 시계가 자꾸 거짓말을 하쥬?</p>
+    <ol class="howto">
+      <li><i>👆</i><b>탭 = 시작</b>화면 아무 데나 · PC는 스페이스</li>
+      <li><i>✋</i><b>탭 = 멈춤</b>속으로 열까지 세요</li>
+      <li><i>🎯</i><b>0.01초 싸움</b>가까울수록 고득점</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>라운드 15개 · 목숨 ❤️ 3개 · 허용 오차를 넘으면 목숨이 하나 줄어요</li>
+      <li>라운드마다 <b>방해꾼</b>이 나와요: 숫자가 사라지고, 빨라지고, 가짜 숫자가 번쩍여요</li>
+      <li>점수는 <b>진짜 시간</b>으로만 매겨요. 화면 숫자를 믿지 마세요 😏</li>
+      <li>0.01초 안이면 <b>PERFECT</b> · 0.10초 안으로 연속 성공하면 콤보 배율이 올라가요</li>
+      <li>라운드가 갈수록 허용 오차가 좁아져요 · 15라운드를 다 버티면 남은 목숨 보너스</li>
+      <li>일시정지하면 진행 중인 라운드는 다시 시작해요 (공정하게!)</li>
+    </ul>
+    </details>
+    <div id="lifebest" class="deaths"></div>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">⏱️</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="retry" type="button" class="btn">한 판 더!</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

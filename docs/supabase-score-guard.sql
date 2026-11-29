@@ -18,7 +18,11 @@ grant select on public.score_limits to anon, authenticated;
 -- 게임별 최고 점수 (게임 규칙에서 계산한 이론상 최대치보다 조금 여유 있게)
 insert into public.score_limits (game, max_score) values
   ('twist', 81000),    -- 삐딱하게 생각하쥬: 30문제 × 문제당 최대 2,700점
-  ('escape', 30000)    -- 오늘의 방탈출: 30000 - 시간 감점
+  ('escape', 30000),   -- 오늘의 방탈출: 30000 - 시간 감점
+  ('stop10', 80000),   -- 딱 10초 멈추쥬: 15라운드 × 최대 4,400 + 목숨 보너스 3,000
+  ('order', 130000),   -- 시키는 대로 하쥬: 명령 100개 × 최대 900 + 스테이지 보너스
+  ('tower', 200000),   -- 흔들흔들 우주 탑쌓기: 끝없이 쌓는 게임이라 넉넉하게
+  ('runaway', 45000)   -- 도망가는 확인 버튼: 신청서 8장 × 최대 4,640
 on conflict (game) do update set max_score = excluded.max_score;
 
 create or replace function public.guard_score()

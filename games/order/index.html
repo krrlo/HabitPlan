@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>시키는 대로 하쥬</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=15">
+</head>
+<body>
+<canvas id="game" aria-label="시키는 대로 하쥬 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">👑</div>
+    <h1>시키는 대로 하쥬</h1>
+    <p>쥬쥬님이 시키는 대로만 빨리빨리!<br>근데 명령이 점점 수상해지쥬?</p>
+    <ol class="howto">
+      <li><i>👀</i><b>명령 읽기</b>위에 뜨는 글을 보고</li>
+      <li><i>👆</i><b>빨리 탭!</b>맞는 칸을 눌러요</li>
+      <li><i>🙅</i><b>낚이지 마요</b>가짜 명령은 무시!</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>스테이지 10개 × 명령 10개 · 목숨 ❤️ 3개 · 틀리거나 시간이 다 되면 목숨 −1</li>
+      <li>빨리 맞힐수록 점수가 커요 · 연속으로 맞히면 콤보 배율 (최대 ×3)</li>
+      <li>"아무것도 누르지 마세요"는 정말로 <b>가만히</b> 있어야 해요</li>
+      <li>스테이지 5부터: <b>👑 쥬쥬님 명령</b>만 따라요. 다른 사람 말은 무시!</li>
+      <li>글자와 색이 다르게 나오면 문제를 잘 읽어요 (글자? 색깔?)</li>
+      <li>스테이지 2부터 <b>이번 판 변수</b>: 🔀 셔플 · ⚡ 번개 · 🙃 반대의 날 · 🌫 안개 · 🐜 개미 버튼 · 👀 사칭 주의</li>
+    </ul>
+    </details>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">👑</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="retry" type="button" class="btn">한 판 더!</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

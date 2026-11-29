@@ -130,7 +130,7 @@ const TYPES = {
   rookie:  { title: '🌱 아직 탐색 중인 신인형', desc: '게임을 3판 이상 해보면 나만의 유형이 나와요!' },
 };
 export const AXES = [['speed', '반응속도'], ['acc', '정확도'], ['grit', '끈기'], ['explore', '도전정신'], ['clutch', '강심장']];
-const GAME_NAMES = { pig: '꿀꿀 목욕탕', sewing: '뚝딱 재봉틀', carpet: '우주 카페트 대청소', mystery: '오늘의 미스터리', escape: '오늘의 방탈출', bungeo: '우주 붕어빵 포차', symmetry: '우주 대칭 퍼즐', devil: '킹받쥬 점프', twist: '삐딱하게 생각하쥬' };
+const GAME_NAMES = { pig: '꿀꿀 목욕탕', sewing: '뚝딱 재봉틀', carpet: '우주 카페트 대청소', mystery: '오늘의 미스터리', escape: '오늘의 방탈출', bungeo: '우주 붕어빵 포차', symmetry: '우주 대칭 퍼즐', devil: '킹받쥬 점프', twist: '삐딱하게 생각하쥬', stop10: '딱 10초 멈추쥬', order: '시키는 대로 하쥬', tower: '흔들흔들 우주 탑쌓기', runaway: '도망가는 확인 버튼' };
 const clamp = v => Math.max(0, Math.min(1, v));
 
 // 플레이 기록으로 유형을 정한다. 기록이 없는 능력치는 판단에서 빼고,

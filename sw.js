@@ -1,4 +1,4 @@
-const CACHE = 'game-hub-v40';
+const CACHE = 'game-hub-v41';
 const FILES = [
   './', './index.html', './hub.css', './retro.css', './hub.js', './manifest.webmanifest',
   './js/config.js', './js/backend.js', './js/games.js', './js/space.js', './js/avatar.js', './js/profile.js', './js/challenge.js', './js/sound.js', './js/gamekit.js', './js/shell.js',
@@ -10,6 +10,10 @@ const FILES = [
   './games/symmetry/index.html', './games/symmetry/style.css', './games/symmetry/game.js',
   './games/devil/index.html', './games/devil/style.css', './games/devil/game.js', './games/devil/levels.js',
   './games/twist/index.html', './games/twist/style.css', './games/twist/game.js', './games/twist/puzzles.js',
+  './games/stop10/index.html', './games/stop10/style.css', './games/stop10/game.js',
+  './games/order/index.html', './games/order/style.css', './games/order/game.js',
+  './games/tower/index.html', './games/tower/style.css', './games/tower/game.js',
+  './games/runaway/index.html', './games/runaway/style.css', './games/runaway/game.js', './games/runaway/runaway.css',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 

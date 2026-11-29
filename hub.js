@@ -48,6 +48,8 @@ const TAGS = {
   pig: ['액션', '🎲 매 판 변수', '업그레이드'], sewing: ['손맛', '🎲 매 판 변수', '콤보'], carpet: ['액션', '🎲 매 판 변수', '보물'],
   escape: ['추리', '📅 매일 새 방'], bungeo: ['장사', '🎲 매 판 변수', 'VIP 손님'], symmetry: ['퍼즐', '🎲 매 판 변수'],
   devil: ['플랫폼', '킹받음 주의'], twist: ['발상 전환', '31문제', '📅 데일리'],
+  stop10: ['타이밍', '0.01초', '방해꾼 12종'], order: ['반응속도', '🎲 매 판 변수', '낚시 주의'],
+  tower: ['균형', '무한 쌓기', '🎲 매 판 변수'], runaway: ['킹받음 주의', '신청서 8장', '🎲 매 판 변수'],
 };
 const localBest = id => { try { return (JSON.parse(localStorage.getItem('gp-best-v1') || '{}') || {})[id]; } catch { return undefined; } };
 function renderList() {

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>흔들흔들 우주 탑쌓기</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=15">
+</head>
+<body>
+<canvas id="game" aria-label="흔들흔들 우주 탑쌓기 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🛸</div>
+    <h1>흔들흔들 우주 탑쌓기</h1>
+    <p>UFO가 나르는 우주 블록을 떨어뜨려<br>하늘 끝까지 탑을 쌓아요. 무너지면 끝!</p>
+    <ol class="howto">
+      <li><i>👆</i><b>탭 = 떨어뜨리기</b>PC는 스페이스</li>
+      <li><i>⚖️</i><b>무게중심!</b>한쪽으로 쏠리면 와르르</li>
+      <li><i>👾</i><b>외계인 쫓기</b>탑을 찌르기 전에 탭!</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>블록이 아래 블록 밖으로 떨어지면 목숨 −1 (❤️ 3개)</li>
+      <li>위에 쌓인 블록들의 <b>무게중심</b>이 아래 블록 밖으로 나가면 탑이 무너져요</li>
+      <li>정중앙에 놓으면 <b>PERFECT</b> · 3번 연속이면 목숨 하나 회복</li>
+      <li>올라갈수록: 🧊 미끄러운 얼음 블록 · 🪨 무거운 블록 · 💨 우주 바람 · 👾 찌르는 외계인</li>
+      <li>10층마다 새 구역 + <b>이번 판 변수</b>: 🌪 돌풍 · 🧊 빙판 · 👾 외계인 습격 · 🌙 저중력 · ⏩ 급한 UFO</li>
+    </ul>
+    </details>
+    <div id="lifebest" class="deaths"></div>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">시작하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🏗️</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="retry" type="button" class="btn">다시 쌓기!</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

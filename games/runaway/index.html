@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>도망가는 확인 버튼</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=15">
+<link rel="stylesheet" href="runaway.css?v=1">
+</head>
+<body>
+<canvas id="game" aria-hidden="true"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<main id="win" class="rw-win" hidden aria-live="polite">
+  <div class="rw-bar"><span id="rw-title">🛸 우주 이민국 · 전입 신청서</span><span class="rw-dots">_ □ ×</span></div>
+  <div id="rw-tasks" class="rw-tasks"></div>
+  <form id="rw-form" class="rw-form" autocomplete="off" novalidate></form>
+  <div id="rw-arena" class="rw-arena"></div>
+  <div id="rw-say" class="rw-say" hidden></div>
+  <div id="rw-pop" class="rw-pop" hidden></div>
+</main>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🙅</div>
+    <h1>도망가는 확인 버튼</h1>
+    <p>우주 이민국 신청서만 내면 끝!<br>…근데 버튼이 도망가고, 체크가 풀리쥬?</p>
+    <ol class="howto">
+      <li><i>📝</i><b>칸 채우기</b>위 할 일 목록을 보고</li>
+      <li><i>🏃</i><b>버튼 잡기</b>도망가는 확인 버튼!</li>
+      <li><i>⏱</i><b>빨리!</b>빨리 낼수록 고득점</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>신청서 8장 · 장마다 제한 시간 90초 · 시간이 다 되면 끝</li>
+      <li>할 일을 다 해야 <b>확인</b>이 먹혀요 · 덜 하고 누르면 실수 +1</li>
+      <li><b>취소</b>를 누르면 처음부터 다시 써야 해요 (실수 +1)</li>
+      <li>체크가 저절로 풀리고, 약관은 읽을수록 늘어나고, 비밀번호 규칙은 계속 생겨요 😏</li>
+      <li>남은 시간이 많을수록, 실수가 적을수록 고득점</li>
+      <li>2장부터 <b>이번 판 변수</b>: 🙃 뒤집힌 화면 · 🌫 흐린 눈 · 🎨 색깔 뒤죽박죽 · 📳 지진 · ⏱ 급한 공무원</li>
+    </ul>
+    </details>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">신청서 쓰러 가기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">📮</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="next" type="button" class="btn">다음 신청서 ▶</button>
+    <button id="retry" type="button" class="btn ghost">처음부터 다시</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
