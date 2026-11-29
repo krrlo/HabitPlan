@@ -372,3 +372,7 @@ input,textarea,select{font-size:16px!important}
 .chat-form textarea:focus{outline:0;box-shadow:0 -3px 0 0 var(--cyan),0 3px 0 0 var(--cyan),-3px 0 0 0 var(--cyan),3px 0 0 0 var(--cyan)}
 .chat-form .primary{width:auto;padding:0 16px;margin:3px}
 #user-chat[hidden]{display:none}
+/* 창(상점·옷장 등)이 열려 있으면 뒤 메인 화면은 스크롤되지 않게 */
+html.scroll-lock,html.scroll-lock body{overflow:hidden;overscroll-behavior:none}
+.modal{overscroll-behavior:contain}
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}

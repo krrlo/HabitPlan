@@ -705,3 +705,30 @@ backend.onAuthChange(u => { renderPanel(); if (u) resync(); });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// ---------- 창이 열리면 뒤 화면 스크롤 잠그기 ----------
+// iOS 사파리는 overflow:hidden만으로는 뒤가 움직여서, body를 그 자리에 고정했다가 닫을 때 원래 위치로 돌려놓는다.
+{
+  let lockedY = null;
+  const sync = () => {
+    const open = [...document.querySelectorAll('.modal')].some(m => !m.hidden);
+    if (open && lockedY === null) {
+      lockedY = window.scrollY;
+      document.documentElement.classList.add('scroll-lock');
+      Object.assign(document.body.style, { position: 'fixed', top: `-${lockedY}px`, left: '0', right: '0', width: '100%' });
+    } else if (!open && lockedY !== null) {
+      const y = lockedY; lockedY = null;
+      document.documentElement.classList.remove('scroll-lock');
+      Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
+      window.scrollTo(0, y);
+    }
+  };
+  const mo = new MutationObserver(sync);
+  for (const m of document.querySelectorAll('.modal')) mo.observe(m, { attributes: true, attributeFilter: ['hidden'] });
+  sync();
+  // 창 바깥(어두운 배경)을 끌어도 뒤 화면이 따라오지 않게
+  document.addEventListener('touchmove', e => {
+    if (lockedY === null) return;
+    if (!e.target.closest('.sheet')) e.preventDefault();
+  }, { passive: false });
+}
