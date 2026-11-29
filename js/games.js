@@ -96,4 +96,12 @@ export const GAMES = [
     path: 'games/runaway/index.html',
     color: '#ffe3f1',
   },
+  {
+    id: 'ports',
+    name: '포트 외우쥬',
+    emoji: '🔌',
+    desc: '22는 SSH, 443은 HTTPS! 알려진 포트 26개를 꿀팁 카드 + 간격 반복 복습 + 60초 타임어택으로 머리에 박아요.',
+    path: 'games/ports/index.html',
+    color: '#e3f0ff',
+  },
 ];

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>포트 외우쥬</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="../bungeo/style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=15">
+<link rel="stylesheet" href="ports.css?v=1">
+</head>
+<body>
+<canvas id="game" aria-hidden="true"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<main id="app" class="pt-app" hidden>
+  <!-- 외우기: 카드 -->
+  <section id="v-learn" class="pt-view" hidden>
+    <div class="pt-head"><button type="button" class="pt-home">🏠 처음으로</button><span id="learn-step" class="pt-step"></span></div>
+    <div id="learn-card" class="pt-cardwrap"></div>
+    <button id="learn-next" type="button" class="btn">외웠어요 ▶</button>
+  </section>
+  <!-- 문제 -->
+  <section id="v-quiz" class="pt-view" hidden>
+    <div class="pt-head"><button type="button" class="pt-home">🏠 그만하기</button><span id="quiz-step" class="pt-step"></span></div>
+    <div id="q-kicker" class="pt-kicker"></div>
+    <h2 id="q-text" class="pt-q"></h2>
+    <div id="q-choices" class="pt-choices"></div>
+    <div id="q-type" class="pt-type" hidden>
+      <div id="q-input" class="pt-input" aria-live="polite"></div>
+      <div class="pt-pad" id="q-pad"></div>
+    </div>
+    <div id="q-fb" class="pt-fb" hidden></div>
+  </section>
+  <!-- 포트 지도 -->
+  <section id="v-map" class="pt-view" hidden>
+    <div class="pt-head"><button type="button" class="pt-home">🏠 처음으로</button><span id="map-sum" class="pt-step"></span></div>
+    <p class="pt-legend"><i class="b0"></i>처음 <i class="b1"></i>보는 중 <i class="b2"></i>익숙 <i class="b3"></i>외움 <i class="b5"></i>완벽</p>
+    <div id="map-grid" class="pt-grid"></div>
+    <div id="map-card" class="pt-cardwrap" hidden></div>
+  </section>
+</main>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🔌</div>
+    <h1>포트 외우쥬</h1>
+    <p>22는 SSH, 443은 HTTPS…<br>알려진 포트 26개, 꿀팁으로 머리에 박아 드리쥬!</p>
+    <div id="mastery" class="pt-mastery"></div>
+    <div class="pt-modes">
+      <button id="start" type="button" class="btn">📖 외우기 <small>새 포트 4개씩 + 꿀팁</small></button>
+      <button id="go-review" type="button" class="btn">🧠 복습 퀴즈 <small>까먹을 때쯤 다시 물어봐요</small></button>
+      <button id="go-ta" type="button" class="btn">⚡ 60초 타임어택 <small>랭킹 도전!</small></button>
+      <button id="go-map" type="button" class="btn ghost">🗺 포트 지도 <small>전체 목록 · 외운 정도</small></button>
+    </div>
+    <details class="rules"><summary>어떻게 외워지나요?</summary>
+    <ul>
+      <li>포트마다 <b>외우는 꿀팁</b>(말장난·연상)이 있어요. "쉿(SSH)! 둘이서(22)"</li>
+      <li>복습 퀴즈는 <b>간격 반복</b>: 맞히면 점점 늦게, 틀리면 금방 다시 물어봐요</li>
+      <li>문제 종류: 포트→이름, 이름→포트, 번호 직접 입력, TCP/UDP, 하는 일 보고 맞히기</li>
+      <li>타임어택: 틀리면 −3초 · 연속으로 맞히면 콤보 · 직접 입력 문제는 1.5배</li>
+      <li>PC는 숫자 키·1~4 키·Enter로도 풀 수 있어요</li>
+    </ul>
+    </details>
+    <div id="who" class="who"></div>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🔌</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="wrong-list" class="pt-wrong"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="again" type="button" class="btn">한 번 더!</button>
+    <button id="to-home" type="button" class="btn ghost">처음 화면</button>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
