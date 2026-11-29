@@ -425,7 +425,7 @@ $('rw-form').onsubmit = e => e.preventDefault();
 $('start').onclick = () => { sound.unlock(); newGame(); };
 $('next').onclick = () => { stage++; startStage(); };
 $('retry').onclick = () => newGame();
-shell.init({
+shell.init({ buddy: 'tr',
   game: GAME_ID, track: 'troll',
   isPlaying: () => state === 'play',
   onRestart: () => { score -= 0; startStage(); }, restartLabel: '이 신청서 다시 쓰기',

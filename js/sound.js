@@ -81,7 +81,9 @@ const SFX = {
   tick: () => tone(1500, 0.02, { type: 'triangle', vol: 0.25 }),
   achieve: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.45, delay: i * 0.09 })),
 };
-export function play(name) { const f = SFX[name]; if (f) { unlock(); f(); } }
+const playListeners = new Set();
+export function onPlay(fn) { playListeners.add(fn); return () => playListeners.delete(fn); }   // 내 캐릭터가 반응하려고 듣는다
+export function play(name) { const f = SFX[name]; if (f) { unlock(); f(); } for (const fn of playListeners) { try { fn(name); } catch {} } }
 
 
 // ---------- 다른 게임 코드가 같은 소리 장치를 쓰도록 ----------

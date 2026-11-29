@@ -218,7 +218,7 @@ lifeLine();
 pixelizeBigs();
 $('start').onclick = () => { sound.unlock(); newGame(); };
 $('retry').onclick = () => newGame();
-shell.init({
+shell.init({ buddy: 'tr',
   game: GAME_ID, track: 'troll',
   isPlaying: () => state === 'ready' || state === 'run' || state === 'result',
   onRestart: () => newGame(),

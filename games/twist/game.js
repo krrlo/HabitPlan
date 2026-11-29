@@ -3,6 +3,7 @@
 import * as backend from '../../js/backend.js';
 import * as challenge from '../../js/challenge.js';
 import * as kit from '../../js/gamekit.js';
+import * as buddy from '../../js/buddy.js';
 import * as sound from '../../js/sound.js';
 import { C, drawSpace, emojiSprite } from '../../js/space.js';
 import { PUZZLES, SECRET } from './puzzles.js';
@@ -10,6 +11,7 @@ import { PUZZLES, SECRET } from './puzzles.js';
 const GAME_ID = 'twist';
 const TITLE = '삐딱하게 생각하쥬';
 const VS = challenge.incoming(GAME_ID);
+buddy.mount();
 const $ = id => document.getElementById(id);
 const area = $('area');
 const TAUNTS = ['ㅋㅋㅋ 아니쥬~', '땡! 킹받쥬?', '그럴 줄 알았쥬', '그거 아니쥬~', '삐딱하게 생각하라니까쥬', '눈물 나쥬?', '한 번 더 해보쥬', '아깝… 지도 않쥬'];

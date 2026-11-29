@@ -4,7 +4,7 @@ import * as backend from './backend.js';
 import { COLORS, ITEMS } from './avatar.js';
 
 const LKEY = 'gp-profile-v1';
-const fresh = () => ({ v: 1, coins: 0, owned: ['color:pink', 'color:mint'], look: { color: 'pink', hat: null, face: null, body: null }, stats: {}, mystery: { total: 0, cases: {} } });
+const fresh = () => ({ v: 1, coins: 0, owned: ['color:pink', 'color:mint'], look: { color: 'pink', hat: null, face: null, body: null, pet: null }, stats: {}, mystery: { total: 0, cases: {} } });
 const keyFor = () => { const u = backend.configured && backend.user(); return u ? `${LKEY}:${u.id}` : `${LKEY}:guest`; };
 
 function readLocal(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
@@ -111,6 +111,7 @@ export function record(game, r) {
   } else s.fails++;
   p.coins += coins;
   save(p);
+  try { window.dispatchEvent(new CustomEvent('gp:record', { detail: { game, cleared: !!r.cleared, coins } })); } catch {}
   return coins;
 }
 export function addCoins(n) { const p = load(); p.coins += n; save(p); return p; }

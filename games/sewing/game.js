@@ -204,7 +204,7 @@ pixelizeBigs();
 showWho();
 
 $('start').onclick = () => { level = 1; runScore = 0; bestCombo = 0; startLevel(); };
-shell.init({
+shell.init({ buddy: 'tr',
   game: GAME_ID, track: 'cozy', countdown: true,
   isPlaying: () => state === 'play',
   onRestart: () => startLevel(),

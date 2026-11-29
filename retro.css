@@ -385,3 +385,15 @@ html.scroll-lock,html.scroll-lock body{overflow:hidden;overscroll-behavior:none}
 .game .info h3{padding-right:34px}
 .fav-h{grid-column:1/-1;font-size:.85rem;color:var(--yel);margin:4px 4px -4px;letter-spacing:.04em}
 .fav-h.rest{color:var(--dim);margin-top:14px}
+/* 게임 속 내 캐릭터 (js/buddy.js) */
+.gp-buddy{position:fixed;left:calc(2px + env(safe-area-inset-left));bottom:calc(2px + env(safe-area-inset-bottom));z-index:45;width:64px;height:72px;pointer-events:none}
+.gp-buddy.br{left:auto;right:calc(2px + env(safe-area-inset-right))}
+.gp-buddy.tr{left:auto;bottom:auto;right:calc(2px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top))}
+.gp-buddy[hidden]{display:none}
+.gp-buddy canvas{display:block;width:64px;height:72px;image-rendering:pixelated}
+.gp-buddy-say{position:absolute;left:54px;bottom:44px;max-width:180px;white-space:nowrap;padding:5px 8px;background:#fff;color:#07061a;font-family:'DotGothic16',sans-serif;font-size:13px;line-height:1.2;box-shadow:0 0 0 2px #07061a,0 0 0 4px var(--cyan,#5ef2ff),3px 5px 0 4px rgba(0,0,0,.4);opacity:0;transform:translateY(6px) scale(.9);transform-origin:left bottom;transition:opacity .15s,transform .15s}
+.gp-buddy-say::after{content:'';position:absolute;left:-6px;bottom:6px;width:6px;height:6px;background:#fff;box-shadow:0 2px 0 #07061a,-2px 0 0 #07061a}
+.gp-buddy.br .gp-buddy-say,.gp-buddy.tr .gp-buddy-say{left:auto;right:54px;transform-origin:right bottom}
+.gp-buddy.br .gp-buddy-say::after,.gp-buddy.tr .gp-buddy-say::after{left:auto;right:-6px;box-shadow:0 2px 0 #07061a,2px 0 0 #07061a}
+.gp-buddy.tr .gp-buddy-say{bottom:auto;top:24px}
+.gp-buddy-say.show{opacity:1;transform:none}

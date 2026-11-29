@@ -6,9 +6,10 @@
 // 게임 쪽에서는 init()을 한 번 부르고, 갱신 루프에서 paused()면 멈추기만 하면 된다.
 import * as sound from './sound.js';
 import { setPixelEmoji } from './space.js';
+import * as buddy from './buddy.js';
 
 const BEST = 'gp-best-v1';
-let o = null, isPaused = false, menu, btn, countdownEl, resumeTimer = 0;
+let o = null, isPaused = false, menu, btn, countdownEl, resumeTimer = 0, wasPlaying = false;
 const listeners = new Set();
 
 export const paused = () => isPaused;
@@ -42,6 +43,7 @@ export function init(opts) {
       <label class="gp-row"><span>🎵 배경음악</span><input type="range" min="0" max="100" step="5" data-k="bgm" aria-label="배경음악 크기"><em></em></label>
       <label class="gp-row"><span>🔔 효과음</span><input type="range" min="0" max="100" step="5" data-k="sfx" aria-label="효과음 크기"><em></em></label>
       <button type="button" class="gp-mute" data-a="mute"></button>
+      <button type="button" class="gp-mute gp-bud" data-a="buddy"></button>
     </div>
     <a class="btn ghost link" href="${o.listUrl}">게임 목록으로</a>
     <p class="gp-keys">⌨ Esc · P 키로도 멈추고 다시 할 수 있어요</p>
@@ -59,6 +61,7 @@ export function init(opts) {
     if (a === 'resume') resume();
     else if (a === 'restart') { closeMenu(); sound.play('click'); o.onRestart?.(); }
     else if (a === 'mute') { sound.unlock(); sound.toggleMute(); }
+    else if (a === 'buddy') { buddy.setEnabled(!buddy.enabled()); sync(); sound.play('click'); }
     if (e.target === menu) resume();
   });
   sound.onChange(sync); sync();
@@ -85,12 +88,17 @@ export function init(opts) {
   document.addEventListener('pointerdown', wake, { once: true, capture: true });
   document.addEventListener('keydown', wake, { once: true, capture: true });
   setInterval(refreshIcon, 250); refreshIcon();
+  // 옷장에서 꾸민 내 캐릭터가 구석에서 같이 논다 (게임이 buddy:false 면 안 나옴)
+  if (o.buddy !== false) buddy.mount({ corner: o.buddy || 'bl' });
   // 시작 카드의 '이렇게 해요' 그림을 도트로
   for (const el of document.querySelectorAll('.howto i')) setPixelEmoji(el, el.textContent.trim(), 34);
 }
 
 function refreshIcon() {
   const play = o.isPlaying() || isPaused;
+  const now = o.isPlaying();
+  if (now && !wasPlaying && !isPaused) buddy.cheer('start');
+  wasPlaying = now;
   const want = play ? 'pause' : 'menu';
   if (btn.dataset.icon !== want) { btn.dataset.icon = want; btn.innerHTML = ICON[want]; btn.setAttribute('aria-label', play ? '일시정지' : '메뉴'); btn.title = play ? '일시정지 (Esc)' : '메뉴'; }
 }
@@ -105,6 +113,8 @@ function sync() {
   const m = menu.querySelector('.gp-mute');
   m.textContent = s.muted ? '🔇 소리 꺼짐 · 눌러서 켜기' : '🔊 소리 켜짐 · 눌러서 끄기';
   m.classList.toggle('off', s.muted);
+  const bd = menu.querySelector('.gp-bud');
+  if (bd) { const on = buddy.enabled(); bd.textContent = on ? '🐾 내 캐릭터 보임 · 눌러서 숨기기' : '🐾 내 캐릭터 숨김 · 눌러서 보이기'; bd.classList.toggle('off', !on); }
 }
 
 function open() {

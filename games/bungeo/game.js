@@ -328,7 +328,7 @@ pixelizeBigs();
 $('start').onclick = () => { initAudio(); level = 1; runScore = 0; startDay(); };
 $('next').onclick = () => { level++; startDay(); };
 $('retry').onclick = () => { if (over) { level = 1; runScore = 0; over = false; } startDay(); };
-shell.init({
+shell.init({ buddy: 'tr',
   game: GAME_ID, track: 'cozy', countdown: true,
   isPlaying: () => state === 'play',
   onRestart: () => $('retry').onclick(),

@@ -178,7 +178,7 @@ $('start').onclick = () => startRun(0);
 $('continue').onclick = () => startRun(saved.level || 0);
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) startRun(0); else startLevel(); };
-shell.init({
+shell.init({ buddy: 'tr',
   game: GAME_ID, track: 'troll', countdown: true,
   isPlaying: () => state === 'play' || state === 'dead',
   onRestart: () => startLevel(),
