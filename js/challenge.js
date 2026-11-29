@@ -49,7 +49,7 @@ export function resultBox(el, game, title, vs, myScore, myLevel, myName) {
 export async function share(game, title, score, level, name, msgEl) {
   const base = location.href.split('?')[0].split('#')[0];
   const url = `${base}?vs=${enc({ g: game, s: score, l: level, n: name || '익명' })}`;
-  const text = `[킹받쥬못하쥬안돼쥬] ${title}에서 ${score.toLocaleString()}점! 이거 넘을 수 있어? 😏`;
+  const text = `[킹받쥬못하쥬안되쥬] ${title}에서 ${score.toLocaleString()}점! 이거 넘을 수 있어? 😏`;
   try {
     if (navigator.share) { await navigator.share({ title: '도전장 ⚔️', text, url }); if (msgEl) msgEl.textContent = '도전장을 보냈어요!'; return url; }
   } catch (e) { if (e && e.name === 'AbortError') return url; }

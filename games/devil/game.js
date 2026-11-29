@@ -23,7 +23,7 @@ const $ = id => document.getElementById(id);
 const ROWS = 10;
 const PW = 0.7, PH = 0.9;                       // 플레이어 크기 (칸)
 const RUN = 6, GRAV = 52, JUMP = 17, MAXFALL = 22, COYOTE = 0.09, BUFFER = 0.12;
-const TAUNTS = ['ㅋㅋㅋ', '킹받쥬?', '못하쥬?', '안돼쥬~', '그럴 줄 알았쥬', '한 번 더?', '아깝쥬?', '눈물 나쥬?'];
+const TAUNTS = ['ㅋㅋㅋ', '킹받쥬?', '못하쥬?', '안되쥬~', '그럴 줄 알았쥬', '한 번 더?', '아깝쥬?', '눈물 나쥬?'];
 
 // ---------- 소리 ----------
 let audio = null, muted = false;   // muted: 시뮬레이션 중 소리 끄기
