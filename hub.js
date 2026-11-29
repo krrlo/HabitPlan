@@ -154,6 +154,7 @@ function openMe() {
   $('me-msg').textContent = ''; $('me-msg').className = 'msg';
   $('me-del-box').hidden = true; $('me-del').hidden = false;
   $('me').hidden = false;
+  renderMyFriends();
 }
 $('me-form').onsubmit = async e => {
   e.preventDefault();
@@ -164,7 +165,7 @@ $('me-form').onsubmit = async e => {
     const nick = await backend.updateNickname($('me-nick').value);
     $('me-nick').value = nick;
     msg.className = 'msg ok'; msg.textContent = '닉네임을 바꿨어요!';
-    renderAccount(); refreshBest();
+    renderAccount(); refreshBest(); profile.save(profile.load());   // 공개 프로필 닉네임도 같이
   } catch (err) { msg.textContent = err.message; }
   btn.disabled = false;
 };
@@ -217,25 +218,115 @@ $('auth-form').addEventListener('submit', async e => {
 });
 
 // ---------- 랭킹 ----------
+let rankGame = null, rankTab = 'all';
 async function openRank(game) {
+  rankGame = game; rankTab = 'all';
   $('rank-title').textContent = `${game.emoji} ${game.name} 랭킹`;
-  const ol = $('rank-list'), msg = $('rank-msg');
-  ol.textContent = ''; msg.className = 'msg'; msg.textContent = '불러오는 중…';
+  $('rank-tabs').hidden = !backend.user();
   $('rank').hidden = false;
+  renderRank();
+}
+for (const b of $('rank-tabs').children) b.onclick = () => { rankTab = b.dataset.tab; renderRank(); };
+async function renderRank() {
+  const game = rankGame, ol = $('rank-list'), msg = $('rank-msg');
+  for (const b of $('rank-tabs').children) b.classList.toggle('on', b.dataset.tab === rankTab);
+  ol.textContent = ''; msg.className = 'msg'; msg.style.color = ''; msg.textContent = '불러오는 중…';
   try {
-    const rows = await backend.leaderboard(game.id, 20);
-    msg.textContent = '';
-    if (!rows.length) { msg.className = 'msg'; msg.style.color = '#8a7a70'; msg.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어보세요!'; return; }
     const me = backend.user();
+    let rows;
+    if (rankTab === 'friends') {
+      const fs = await backend.friendState();
+      rows = await backend.leaderboardFor(game.id, [...fs.mine, me.id]);
+      if (!fs.mine.size) { msg.style.color = '#8a7a70'; msg.textContent = '아직 친구가 없어요. 전체 랭킹에서 이름을 눌러 친구를 추가해보세요!'; }
+      else msg.textContent = '';
+    } else {
+      rows = await backend.leaderboard(game.id, 20);
+      msg.textContent = '';
+    }
+    if (game !== rankGame) return;
+    if (!rows.length) { if (!msg.textContent) { msg.style.color = '#8a7a70'; msg.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어보세요!'; } return; }
     const medals = ['🥇', '🥈', '🥉'];
     rows.forEach((r, i) => {
-      const li = el('li', me && r.user_id === me.id ? 'me' : '');
+      const li = el('li', 'click' + (me && r.user_id === me.id ? ' me' : ''));
       li.append(el('span', 'pos', medals[i] || String(i + 1)), el('span', 'nm', r.nickname), el('span', 'sc', `${r.score.toLocaleString()}점`));
+      li.tabIndex = 0; li.setAttribute('role', 'button');
+      li.onclick = () => openUser(r.user_id, r.nickname);
+      li.onkeydown = e => { if (e.key === 'Enter') li.onclick(); };
       ol.append(li);
     });
   } catch (err) {
-    msg.textContent = err.message;
+    msg.style.color = ''; msg.textContent = err.message;
   }
+}
+
+// ---------- 다른 사용자 프로필 + 친구 추가 ----------
+const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
+let userOpen = null;
+async function openUser(uid, nickname) {
+  userOpen = uid;
+  const me = backend.user(), isMe = me && me.id === uid;
+  $('user-name').textContent = nickname || '플레이어';
+  $('user-tag').textContent = isMe ? '나' : '';
+  $('user-type').textContent = ''; $('user-stats').textContent = '';
+  $('user-av').src = avatarURL({ color: 'pink' }, 5);
+  $('user-bests').textContent = ''; $('user-msg').textContent = '';
+  $('user-friend').hidden = true;
+  $('user').hidden = false;
+  const [prof, bests] = await Promise.all([backend.getProfile(uid), backend.userBests(uid).catch(() => [])]);
+  if (userOpen !== uid) return;
+  if (prof) {
+    $('user-name').textContent = prof.nickname || nickname;
+    if (prof.look && Object.keys(prof.look).length) $('user-av').src = avatarURL(prof.look, 5);
+    const s = prof.summary || {};
+    if (s.title) $('user-type').textContent = s.title;
+    if (s.plays) $('user-stats').textContent = `총 ${s.plays}판 · 클리어 ${s.clears || 0}번 · 최고 Lv.${s.best || 0}${s.fav ? ` · 최애 게임: ${s.fav}` : ''}`;
+  }
+  const ol = $('user-bests');
+  if (!bests.length) ol.append(el('li', '', '아직 기록이 없어요'));
+  for (const b of bests.sort((a, c) => c.score - a.score)) {
+    const g = GAME_BY_ID[b.game];
+    const li = el('li');
+    li.append(el('span', 'pos', g ? g.emoji : '🎮'), el('span', 'nm', g ? g.name : b.game), el('span', 'sc', `${b.score.toLocaleString()}점`));
+    ol.append(li);
+  }
+  if (!me || isMe) { if (!me) { $('user-msg').className = 'msg'; $('user-msg').style.color = '#8a7a70'; $('user-msg').textContent = '로그인하면 친구로 추가할 수 있어요'; } return; }
+  try { renderFriendBtn(uid, await backend.friendState()); }
+  catch (err) { $('user-msg').className = 'msg'; $('user-msg').style.color = ''; $('user-msg').textContent = err.message; }
+}
+function renderFriendBtn(uid, fs) {
+  const btn = $('user-friend'), mine = fs.mine.has(uid), fan = fs.fans.has(uid);
+  $('user-tag').textContent = mine && fan ? '💞 서로 친구' : mine ? '👥 내 친구' : fan ? '나를 친구로 추가했어요' : '';
+  btn.hidden = false; btn.disabled = false;
+  btn.className = mine ? 'plain' : 'primary';
+  btn.textContent = mine ? '친구 끊기' : fan ? '👥 나도 친구 추가' : '👥 친구 추가';
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      if (mine) { await backend.removeFriend(uid); fs.mine.delete(uid); toast('친구를 끊었어요'); }
+      else { await backend.addFriend(uid); fs.mine.add(uid); toast(fs.fans.has(uid) ? '이제 서로 친구예요! 💞' : '친구로 추가했어요!'); }
+      renderFriendBtn(uid, fs);
+      if (!$('rank').hidden && rankTab === 'friends') renderRank();
+      if (!$('me').hidden) renderMyFriends();
+    } catch (err) { $('user-msg').className = 'msg'; $('user-msg').style.color = ''; $('user-msg').textContent = err.message; btn.disabled = false; }
+  };
+}
+async function renderMyFriends() {
+  const ol = $('me-friends'), msg = $('me-friends-msg');
+  ol.textContent = '';
+  try {
+    const fs = await backend.friendState();
+    if (!fs.mine.size) { msg.textContent = '랭킹에서 이름을 누르면 친구로 추가할 수 있어요'; return; }
+    msg.textContent = '';
+    const profs = await Promise.all([...fs.mine].map(id => backend.getProfile(id).then(p => p || { user_id: id, nickname: '플레이어' })));
+    for (const p of profs) {
+      const li = el('li', 'click');
+      const img = document.createElement('img'); img.className = 'mini-av'; img.alt = '';
+      img.src = avatarURL(p.look && Object.keys(p.look).length ? p.look : { color: 'pink' }, 2);
+      li.append(img, el('span', 'nm', p.nickname), el('span', 'sc', fs.fans.has(p.user_id) ? '💞' : ''));
+      li.onclick = () => openUser(p.user_id, p.nickname);
+      ol.append(li);
+    }
+  } catch (err) { msg.textContent = err.message; }
 }
 
 // 닫기 (X 버튼, 바깥 클릭, ESC)

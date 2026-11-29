@@ -87,6 +87,9 @@
     <h2 id="me-title">내 정보</h2>
     <div class="me-ana-head">나의 게임 능력 분석</div>
     <div id="me-ana" class="ana"></div>
+    <div class="me-ana-head">👥 내 친구</div>
+    <ol id="me-friends" class="rank-list"></ol>
+    <p id="me-friends-msg" class="hint">랭킹에서 이름을 누르면 친구로 추가할 수 있어요</p>
     <form id="me-form">
       <label>닉네임
         <input id="me-nick" type="text" maxlength="12" required placeholder="랭킹에 보일 이름 (최대 12자)">
@@ -162,12 +165,34 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rank-title">
     <button type="button" class="x" data-close aria-label="닫기">✕</button>
     <h2 id="rank-title">랭킹</h2>
+    <div id="rank-tabs" class="tabs" hidden><button type="button" data-tab="all" class="on">전체</button><button type="button" data-tab="friends">👥 친구</button></div>
     <ol id="rank-list" class="rank-list"></ol>
+    <p class="hint rank-hint">이름을 누르면 프로필을 볼 수 있어요</p>
     <p id="rank-msg" class="msg"></p>
   </div>
 </div>
 
+<!-- 다른 사용자 프로필 -->
+<div id="user" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="user-name">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <div class="user-top">
+      <img id="user-av" class="user-av" alt="캐릭터">
+      <div>
+        <h2 id="user-name">플레이어</h2>
+        <div id="user-tag" class="user-tag"></div>
+        <div id="user-type" class="user-type"></div>
+      </div>
+    </div>
+    <p id="user-stats" class="hint"></p>
+    <div class="me-ana-head">게임별 최고 점수</div>
+    <ol id="user-bests" class="rank-list"></ol>
+    <p id="user-msg" class="msg"></p>
+    <button id="user-friend" type="button" class="primary" hidden>👥 친구 추가</button>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=22"></script>
+<script type="module" src="hub.js?v=23"></script>
 </body>
 </html>

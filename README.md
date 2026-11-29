@@ -15,6 +15,7 @@
 - `js/backend.js`: Supabase 연결(로그인, 점수 저장, 랭킹 조회). 외부 라이브러리 없이 REST로 직접 호출
 - `js/config.js`: Supabase 프로젝트 URL과 anon 키를 넣는 곳
 - `docs/supabase.sql`: Supabase에서 한 번 실행하는 DB 설정(테이블, 보안 규칙, 랭킹 뷰)
+- `docs/supabase-social.sql`: 랭킹에서 프로필 보기 + 친구 추가 기능 (한 번 실행)
 - `games/pig/`, `games/sewing/`: 각 게임 (캔버스, 외부 라이브러리 없음)
 - `manifest.webmanifest`, `sw.js`: 홈 화면 설치와 오프라인 지원
 

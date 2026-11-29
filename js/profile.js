@@ -43,6 +43,12 @@ function flush(keepalive = false) {
   if (!pending || !(backend.configured && backend.user())) return;
   const p = pending; pending = null;
   backend.saveMeta({ gp: p }, { keepalive }).catch(() => { if (!pending) pending = p; });
+  publish(p);
+}
+// 랭킹에서 다른 사람이 볼 수 있는 공개 프로필 (캐릭터 모습 + 능력 요약)
+function publish(p) {
+  const a = analyze(p);
+  backend.publishProfile(p.look, { type: a.type, title: a.title, plays: a.plays, clears: a.clears, best: a.best, fav: a.fav }).catch(() => {});
 }
 export function save(p) {
   p.t = Date.now();
@@ -63,6 +69,7 @@ export async function syncFromServer() {
   const p = load(), r = backend.meta().gp;
   try { localStorage.setItem(keyFor(), JSON.stringify(p)); } catch {}
   if (!r || (p.t || 0) > (r.t || 0) || p.owned.length !== (r.owned || []).length) save(p);
+  else publish(p);
   return true;
 }
 

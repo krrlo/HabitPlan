@@ -214,3 +214,58 @@ export async function myBest(game) {
   const rows = await call(`/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&user_id=eq.${u.id}&select=score&limit=1`);
   return rows && rows[0] ? rows[0].score : null;
 }
+
+// ---------- 공개 프로필 / 친구 (docs/supabase-social.sql) ----------
+const SOCIAL_MISSING = /profiles|friends|schema cache|does not exist/i;
+const socialErr = err => SOCIAL_MISSING.test(err.message) ? new Error('친구 기능이 아직 켜지지 않았어요. (Supabase에 docs/supabase-social.sql 실행이 필요해요)') : err;
+
+// 내 캐릭터 모습과 능력 요약을 다른 사람이 볼 수 있게 올린다
+export async function publishProfile(look, summary) {
+  const u = user();
+  if (!u) return;
+  const token = await freshToken();
+  if (!token) return;
+  await call('/rest/v1/profiles?on_conflict=user_id', {
+    method: 'POST', token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: { user_id: u.id, nickname: u.nickname.slice(0, 20), look, summary, updated_at: new Date().toISOString() },
+  });
+}
+export async function getProfile(uid) {
+  try {
+    const rows = await call(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(uid)}&select=user_id,nickname,look,summary&limit=1`);
+    return rows && rows[0] || null;
+  } catch { return null; }   // 아직 프로필을 안 올린 사람이거나 기능이 꺼져 있으면 없음
+}
+export async function userBests(uid) {
+  return (await call(`/rest/v1/leaderboard?user_id=eq.${encodeURIComponent(uid)}&select=game,score,nickname`)) || [];
+}
+export async function leaderboardFor(game, ids) {
+  if (!ids.length) return [];
+  const q = `/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&user_id=in.(${ids.map(encodeURIComponent).join(',')})&select=user_id,nickname,score&order=score.desc`;
+  return (await call(q)) || [];
+}
+// 친구 관계: { mine: 내가 추가한 id들, fans: 나를 추가한 id들 }
+export async function friendState() {
+  const u = user();
+  if (!u) return { mine: new Set(), fans: new Set() };
+  const token = await freshToken();
+  if (!token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
+  try {
+    const rows = (await call('/rest/v1/friends?select=user_id,friend_id', { token })) || [];
+    return { mine: new Set(rows.filter(r => r.user_id === u.id).map(r => r.friend_id)), fans: new Set(rows.filter(r => r.friend_id === u.id).map(r => r.user_id)) };
+  } catch (err) { throw socialErr(err); }
+}
+export async function addFriend(fid) {
+  const token = await freshToken();
+  if (!token) throw new Error('로그인이 필요해요.');
+  try {
+    await call('/rest/v1/friends', { method: 'POST', token, headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: { friend_id: fid } });
+  } catch (err) { throw socialErr(err); }
+}
+export async function removeFriend(fid) {
+  const u = user(), token = await freshToken();
+  if (!u || !token) throw new Error('로그인이 필요해요.');
+  try {
+    await call(`/rest/v1/friends?user_id=eq.${u.id}&friend_id=eq.${encodeURIComponent(fid)}`, { method: 'DELETE', token, headers: { Prefer: 'return=minimal' } });
+  } catch (err) { throw socialErr(err); }
+}
