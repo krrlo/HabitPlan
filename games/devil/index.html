@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>킹받쥬 점프</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=12">
+</head>
+<body>
+<canvas id="game" aria-label="킹받쥬 점프 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+
+<div id="pad" class="pad" hidden>
+  <div class="grp">
+    <button type="button" class="key" data-key="left" aria-label="왼쪽">◀</button>
+    <button type="button" class="key" data-key="right" aria-label="오른쪽">▶</button>
+  </div>
+  <div class="grp">
+    <button type="button" class="key jump" data-key="jump" aria-label="점프">▲</button>
+  </div>
+</div>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">😈</div>
+    <h1>킹받쥬 점프</h1>
+    <p>문까지 걸어가기만 하면 끝!<br>…그게 될 리가 없쥬?</p>
+    <ul>
+      <li><b>◀ ▶</b>로 움직이고 <b>▲</b>로 점프 (PC는 방향키·스페이스)</li>
+      <li>바닥이 꺼지고, 가시가 솟고, 문이 도망가요</li>
+      <li>죽어도 바로 다시 시작 · 함정은 외우면 돼요</li>
+      <li>근데 <b>한 번 죽으면 함정이 바뀌는</b> 곳도 있어요 😏</li>
+      <li>스테이지 10개 · 적게 죽고 빨리 깰수록 고득점</li>
+    </ul>
+    <div id="total-deaths" class="deaths"></div>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">처음부터 시작</button>
+    <button id="continue" type="button" class="btn ghost" hidden>이어하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+    <button id="mute" class="mute small" type="button" aria-label="소리 켜기/끄기">🔊</button>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">😎</div>
+    <h2>클리어</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="next" type="button" class="btn">다음 스테이지 ▶</button>
+    <button id="retry" type="button" class="btn ghost">이 스테이지 다시</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

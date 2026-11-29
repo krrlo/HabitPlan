@@ -17,6 +17,7 @@
 - `docs/supabase.sql`: Supabase에서 한 번 실행하는 DB 설정(테이블, 보안 규칙, 랭킹 뷰)
 - `docs/supabase-social.sql`: 랭킹에서 프로필 보기 + 친구 추가 기능 (한 번 실행)
 - `games/symmetry/`: 우주 대칭 퍼즐 (데블스 플랜 대칭 퍼즐에서 아이디어)
+- `games/devil/`: 킹받쥬 점프 (레벨 데블 스타일 트롤 점프, 스테이지는 `levels.js`)
 - `games/pig/`, `games/sewing/`: 각 게임 (캔버스, 외부 라이브러리 없음)
 - `manifest.webmanifest`, `sw.js`: 홈 화면 설치와 오프라인 지원
 

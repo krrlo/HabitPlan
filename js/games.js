@@ -48,4 +48,12 @@ export const GAMES = [
     path: 'games/symmetry/index.html',
     color: '#e3e8ff',
   },
+  {
+    id: 'devil',
+    name: '킹받쥬 점프',
+    emoji: '😈',
+    desc: '문까지 가기만 하면 끝! …인데 바닥이 꺼지고 가시가 솟고 문이 도망가요. 킹받는 트롤 점프 게임.',
+    path: 'games/devil/index.html',
+    color: '#ffe3e3',
+  },
 ];
