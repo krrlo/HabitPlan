@@ -4,6 +4,7 @@ import { GOOGLE_CLIENT_ID } from './js/config.js';
 import * as profile from './js/profile.js';
 import { COLORS, ITEMS, drawAvatar, avatarURL } from './js/avatar.js';
 import { drawSpace, drawOrbiters, drawFlyers, emojiSprite, C } from './js/space.js';
+import * as sound from './js/sound.js';
 
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -385,12 +386,28 @@ const ago = iso => {
   const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`;
 };
 let frTab = 'list', frState = null, chatWith = null, chatTimer = 0;
+let lastUnread = -1;
 function setUnread(n) {
+  n = Math.max(0, n | 0);
   for (const id of ['unread', 'unread2']) { const b = $(id); if (!b) continue; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
+  // 쪽지함 버튼이 반짝이고 'NEW 쪽지 N개' 글자가 붙는다
+  const btn = $('open-friends');
+  if (btn) {
+    btn.classList.toggle('has-new', n > 0);
+    btn.setAttribute('aria-label', n ? `친구 · 쪽지함, 안 읽은 쪽지 ${n}개` : '친구 · 쪽지함');
+  }
+  // 홈 화면에 설치한 앱이면 아이콘에도 숫자
+  try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch {}
+  // 새로 늘었을 때만 알림 (처음 열었을 때도 안 읽은 게 있으면 한 번)
+  if (n > 0 && n > lastUnread && !(chatWith && !$('chat')?.hidden)) {
+    toast(lastUnread < 0 ? `💌 안 읽은 쪽지가 ${n}개 있어요!` : '💌 새 쪽지가 왔어요!');
+    try { sound.play('star'); } catch {}
+  }
+  lastUnread = n;
 }
 async function refreshUnread() {
-  if (!backend.configured || !backend.user()) { setUnread(0); return; }
-  setUnread(await backend.unreadCount());
+  if (!backend.configured || !backend.user()) { lastUnread = -1; setUnread(0); return; }
+  try { setUnread(await backend.unreadCount()); } catch {}
 }
 function openFriends(tab = 'list') {
   if (!backend.configured) { toast('서버 설정 전이라 친구 기능이 꺼져 있어요'); return; }
@@ -543,7 +560,9 @@ $('chat-form').onsubmit = async e => {
 $('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
 $('open-friends').onclick = () => openFriends($('unread').hidden ? 'list' : 'inbox');
 refreshUnread();
-setInterval(() => { if (!document.hidden) refreshUnread(); }, 60000);
+setInterval(() => { if (!document.hidden) refreshUnread(); }, 20000);   // 20초마다 새 쪽지 확인
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshUnread(); });
+addEventListener('focus', () => refreshUnread());
 backend.onAuthChange(() => refreshUnread());
 
 // 닫기 (X 버튼, 바깥 클릭, ESC)

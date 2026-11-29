@@ -397,3 +397,8 @@ html.scroll-lock,html.scroll-lock body{overflow:hidden;overscroll-behavior:none}
 .gp-buddy.br .gp-buddy-say::after,.gp-buddy.tr .gp-buddy-say::after{left:auto;right:-6px;box-shadow:0 2px 0 #07061a,2px 0 0 #07061a}
 .gp-buddy.tr .gp-buddy-say{bottom:auto;top:24px}
 .gp-buddy-say.show{opacity:1;transform:none}
+/* 새 쪽지가 있을 때 쪽지함 버튼 */
+.friendsbtn.has-new{--c:var(--yel);background:rgba(255,79,216,.24);animation:newMsg 1.2s steps(2) infinite}
+.friendsbtn.has-new::before{content:'NEW';font-family:var(--px);font-size:9px;color:#07061a;background:var(--yel);padding:3px 5px}
+@keyframes newMsg{0%{box-shadow:0 -3px 0 0 var(--yel),0 3px 0 0 var(--yel),-3px 0 0 0 var(--yel),3px 0 0 0 var(--yel),0 0 18px rgba(255,225,77,.5)}50%{box-shadow:0 -3px 0 0 var(--mag),0 3px 0 0 var(--mag),-3px 0 0 0 var(--mag),3px 0 0 0 var(--mag),0 0 6px rgba(255,79,216,.3)}}
+@media (prefers-reduced-motion:reduce){.friendsbtn.has-new{animation:none}}
