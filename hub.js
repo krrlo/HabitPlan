@@ -53,11 +53,37 @@ const TAGS = {
   ports: ['공부', '간격 반복', '⚡ 타임어택'],
 };
 const localBest = id => { try { return (JSON.parse(localStorage.getItem('gp-best-v1') || '{}') || {})[id]; } catch { return undefined; } };
+// ---------- 즐겨찾기: 별 누른 게임이 목록 맨 위로 (이 기기에 저장) ----------
+const FAV = 'gp-fav-v1';
+const favs = () => { try { const a = JSON.parse(localStorage.getItem(FAV) || '[]'); return Array.isArray(a) ? a.filter(id => GAMES.some(g => g.id === id)) : []; } catch { return []; } };
+const setFavs = a => { try { localStorage.setItem(FAV, JSON.stringify(a)); } catch {} };
+function toggleFav(g) {
+  const a = favs(), i = a.indexOf(g.id);
+  if (i >= 0) { a.splice(i, 1); toast(`${g.name} 즐겨찾기를 뺐어요`); }
+  else { a.push(g.id); toast(`⭐ 즐겨찾기 완료! ${g.name} 맨 위로`); }
+  setFavs(a);
+  renderList();
+  // 방금 누른 카드가 화면에서 사라지지 않게 따라가 보여주기
+  requestAnimationFrame(() => document.querySelector(`.game[data-id="${g.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+}
 function renderList() {
   const list = $('list');
   list.textContent = '';
-  for (const g of GAMES) {
-    const card = el('article', 'game');
+  const fav = favs();
+  const ordered = [...fav.map(id => GAMES.find(g => g.id === id)), ...GAMES.filter(g => !fav.includes(g.id))];
+  if (fav.length) list.append(el('div', 'fav-h', `⭐ 즐겨찾기 ${fav.length}개`));
+  ordered.forEach((g, n) => {
+    if (fav.length && n === fav.length) list.append(el('div', 'fav-h rest', '전체 게임'));
+    const isFav = fav.includes(g.id);
+    const card = el('article', 'game' + (isFav ? ' fav' : ''));
+    card.dataset.id = g.id;
+    const star = el('button', 'favbtn' + (isFav ? ' on' : ''), isFav ? '★' : '☆');
+    star.type = 'button';
+    star.setAttribute('aria-pressed', String(isFav));
+    star.setAttribute('aria-label', `${g.name} 즐겨찾기 ${isFav ? '빼기' : '하기'}`);
+    star.title = isFav ? '즐겨찾기 빼기' : '즐겨찾기 (맨 위로)';
+    star.onclick = () => toggleFav(g);
+    card.append(star);
     const thumb = el('div', 'thumb');
     const pic = document.createElement('img');
     pic.alt = g.emoji; pic.className = 'pix';
@@ -85,7 +111,7 @@ function renderList() {
     info.append(btns);
     card.append(thumb, info);
     list.append(card);
-  }
+  });
   refreshBest();
 }
 async function refreshBest() {

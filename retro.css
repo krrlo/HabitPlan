@@ -376,3 +376,12 @@ input,textarea,select{font-size:16px!important}
 html.scroll-lock,html.scroll-lock body{overflow:hidden;overscroll-behavior:none}
 .modal{overscroll-behavior:contain}
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* 게임 즐겨찾기 */
+.favbtn{position:absolute;right:8px;top:8px;z-index:2;width:40px;height:40px;border:0;background:none;color:var(--dim);font-size:24px;line-height:40px;padding:0;cursor:pointer}
+.favbtn.on{color:var(--yel);text-shadow:0 0 8px rgba(255,225,77,.6)}
+.favbtn:active{transform:scale(.85)}
+.game.fav{--c:var(--yel)}
+.game.fav::before{content:"★ FAV";background:var(--yel)}
+.game .info h3{padding-right:34px}
+.fav-h{grid-column:1/-1;font-size:.85rem;color:var(--yel);margin:4px 4px -4px;letter-spacing:.04em}
+.fav-h.rest{color:var(--dim);margin-top:14px}
