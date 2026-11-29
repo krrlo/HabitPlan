@@ -4,6 +4,8 @@ import * as profile from '../../js/profile.js';
 import * as challenge from '../../js/challenge.js';
 const VS = challenge.incoming('sewing');
 
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 import { C, PX, drawSpace, drawPlanet, drawTopHUD, drawTip, pxBox, drawOrbiters, drawFlyers, pixelizeBigs } from '../../js/space.js';
 const GAME_ID = 'sewing';
 const canvas = document.getElementById('game');
@@ -32,6 +34,18 @@ const STROKES_PER_SEC = 7;         // 바늘이 1초에 오르내리는 횟수
 let strokeCount = 0, movedSinceStroke = false;
 const pops = [];                    // 떠오르는 글자와 실밥 조각
 const THREAD = ['#ff4fd8', '#ffe14d', '#7dff8a', '#5ef2ff', '#ff8a5c'];
+// 이번 판 변수: 레벨 2부터 하나씩 뽑힌다
+const MODS = [
+  { id: 'wind', icon: '🌬', name: '우주 바람', desc: '천이 옆으로 살랑살랑 밀려요. 버텨서 선을 지키세요!', color: C.cyan, mult: 1.3 },
+  { id: 'turbo', icon: '⚡', name: '터보 재봉', desc: '천이 1.4배 빨라요 · 점수 1.5배', color: C.yel, mult: 1.5 },
+  { id: 'gold', icon: '✨', name: '황금 실', desc: '반짝이는 구간을 정확히 박으면 보너스 +300', color: C.yel, mult: 1 },
+  { id: 'dark', icon: '🌑', name: '정전', desc: '바늘 주변만 보여요 · 점수 1.4배', color: C.mag, mult: 1.4, min: 3 },
+  { id: 'pins', icon: '📌', name: '시침핀 지뢰', desc: '선 옆에 꽂힌 핀을 건드리면 -150점', color: C.red, mult: 1.2, min: 3 },
+];
+let mod = null;
+let combo = 0, bestCombo = 0, comboBonus = 0;   // EXCELLENT/GREAT 구간이 이어지면 콤보
+let gold = [], goldBonus = 0;                  // 황금 실 구간 [{a,b,sum,cnt,done}]
+let pins = [], pinHits = 0, flash = 0;         // 시침핀 [{x,y,hit}]
 
 const vertical = () => H >= W;
 // 바늘은 항상 같은 자리에 있다
@@ -93,6 +107,8 @@ function buildPath(keepProgress) {
   for (let i = 1; i < N; i++) pathLen += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
   tol = Math.max(13, 24 - level * 1.2) * Math.min(1.25, Math.max(0.8, Math.min(W, H) / 400));
   if (!keepProgress) { prog = 0; stitches = []; lastStitch = null; }
+  if (state === 'play' && !keepProgress) placeExtras();
+  else if (keepProgress && pins.length) { const old = pins; placeExtras(); pins.forEach((p, i) => { p.hit = old[i]?.hit; }); }
   const n = needle(), p = path[keepProgress ? prog : 0];
   off = { x: n.x - p.x, y: n.y - p.y };                     // 바늘 밑에 시작점(또는 현재 위치)이 오도록
 }
@@ -103,8 +119,28 @@ function startLevel() {
   levelTime = 0; prog = 0; stitches = []; lastStitch = null;
   devSum = devCount = chunkDev = chunkCnt = 0; nextMilestone = 0.125;
   pops.length = 0; offTrack = false; drag = null; movedSinceStroke = false; strokeCount = Math.floor(t * STROKES_PER_SEC + 0.5);
+  combo = 0; comboBonus = 0; goldBonus = 0; pinHits = 0; flash = 0;
+  mod = shell.pickMod(MODS, level);
   newShape(); buildPath(false);
   $('intro').hidden = true; $('clear').hidden = true;
+  if (mod) shell.showMod(mod, level);
+  else shell.banner(`LV.${String(level).padStart(2, '0')}`, level === 1 ? '천을 끌어서 선을 바늘 밑에!' : '선 가운데를 따라가요', { kicker: 'STAGE START', ms: 1500 });
+  sound.play('whoosh');
+}
+// 황금 구간과 시침핀은 초크선이 정해진 뒤에 놓는다
+function placeExtras() {
+  gold = []; pins = [];
+  if (mod?.id === 'gold') {
+    for (const c of [0.25, 0.55, 0.8]) { const a = Math.floor(c * N), b = a + 28; gold.push({ a, b, sum: 0, cnt: 0, done: false }); }
+  }
+  if (mod?.id === 'pins') {
+    const k = 3 + Math.min(4, level - 2);
+    for (let i = 0; i < k; i++) {
+      const idx = Math.floor((0.15 + 0.75 * (i + 0.5) / k) * N), P = path[idx], side = i % 2 ? 1 : -1;
+      const d = tol * 1.25;
+      pins.push({ x: P.x - P.ny * d * side, y: P.y + P.nx * d * side, hit: false, idx });
+    }
+  }
 }
 
 function finishLevel() {
@@ -112,14 +148,18 @@ function finishLevel() {
   const acc = devCount ? devSum / devCount : 0;
   const stars = acc >= 0.8 ? 3 : acc >= 0.6 ? 2 : 1;
   const par = pathLen / 140 + 6;
-  const gain = Math.round(acc * 800) + stars * 300 + level * 200 + Math.max(0, Math.round((par - levelTime) * 10));
+  const base = Math.round(acc * 800) + stars * 300 + level * 200 + Math.max(0, Math.round((par - levelTime) * 10));
+  const gain = Math.max(0, Math.round(base * (mod?.mult || 1)) + comboBonus + goldBonus - pinHits * 150);
   runScore += gain;
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('clear-msg').textContent = `정확도 ${Math.round(acc * 100)}% · ${levelTime.toFixed(1)}초`;
+  const extra = [mod ? `${mod.icon} ${mod.name} ×${mod.mult}` : '', bestCombo > 1 ? `최대 콤보 ${bestCombo}` : '', goldBonus ? `황금 +${goldBonus}` : '', pinHits ? `핀 ${pinHits}번 −${pinHits * 150}` : ''].filter(Boolean).join(' · ');
+  $('clear-msg').innerHTML = `정확도 ${Math.round(acc * 100)}% · ${levelTime.toFixed(1)}초${extra ? `<br><small>${extra}</small>` : ''}`;
+  sound.play('win');
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
   const coins = profile.record('sewing', { cleared: true, level, time: levelTime, par, timeLeft: undefined, acc: acc, gain });
   $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
   showVs();
+  shell.best(runScore, $('score-box'));
   const n = needle();
   for (let i = 0; i < 20; i++) {
     pops.push({ kind: 'bit', x: n.x, y: n.y, vx: (Math.random() - .5) * 400, vy: -150 - Math.random() * 300, life: 1.2, c: THREAD[i % 5] });
@@ -163,7 +203,14 @@ function showWho() {
 pixelizeBigs();
 showWho();
 
-$('start').onclick = () => { level = 1; runScore = 0; startLevel(); };
+$('start').onclick = () => { level = 1; runScore = 0; bestCombo = 0; startLevel(); };
+shell.init({
+  game: GAME_ID, track: 'cozy', countdown: true,
+  isPlaying: () => state === 'play',
+  onRestart: () => startLevel(),
+  restartLabel: '이 천 다시 박기',
+  info: () => `LV.${level} · 박음질 ${Math.round(Math.min(1, prog / END) * 100)}%${mod ? ` · ${mod.icon} ${mod.name}` : ''}`,
+});
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { startLevel(); };
 
@@ -206,12 +253,31 @@ function nearest() {
 function sew() {
   if (state !== 'play') return;
   const { best, bd, q } = nearest();
+  const was = offTrack;
   offTrack = bd > tol * 2;
+  if (offTrack && !was) { sound.play('wrong'); if (combo >= 2) combo = 0; }
+  for (const pn of pins) {
+    if (pn.hit || Math.hypot(q.x - pn.x, q.y - pn.y) > 13) continue;
+    pn.hit = true; pinHits++; flash = 0.35; combo = 0; sound.play('crack');
+    const n = needle(); pops.push({ kind: 'text', x: n.x + 40, y: n.y - 40, vx: 0, vy: -50, life: 1.1, txt: '콕! −150', c: C.red, size: 13 });
+    if (navigator.vibrate) try { navigator.vibrate(40); } catch {}
+  }
   if (offTrack || best <= prog) return;
   const target = Math.min(best, prog + 28);
   const q2 = Math.max(0, 1 - bd / tol / 2);            // 가운데 1, 가장자리 0
   const steps = target - prog;
   devSum += q2 * steps; devCount += steps; chunkDev += q2 * steps; chunkCnt += steps;
+  for (const g of gold) {
+    if (g.done || target <= g.a || prog >= g.b) continue;
+    const k = Math.min(target, g.b) - Math.max(prog, g.a); g.sum += q2 * k; g.cnt += k;
+    if (target >= g.b) {
+      g.done = true;
+      const n = needle(), ok = g.cnt && g.sum / g.cnt > 0.55;
+      if (ok) { goldBonus += 300; sound.play('achieve'); for (let i = 0; i < 14; i++) pops.push({ kind: 'bit', x: n.x, y: n.y, vx: (Math.random() - .5) * 380, vy: -120 - Math.random() * 260, life: 1, c: C.yel }); }
+      else sound.play('wrong');
+      pops.push({ kind: 'text', x: n.x, y: n.y - 70, vx: 0, vy: -50, life: 1.2, txt: ok ? 'GOLD +300' : 'GOLD MISS', c: ok ? C.yel : C.dim, size: 13 });
+    }
+  }
   prog = target;
   sewingUntil = t + 0.12;
   movedSinceStroke = true;
@@ -219,7 +285,10 @@ function sew() {
     const avg = chunkCnt ? chunkDev / chunkCnt : 0;
     const [txt, col] = avg > 0.82 ? ['EXCELLENT!', C.cyan] : avg > 0.62 ? ['GREAT!', C.lime] : avg > 0.4 ? ['GOOD', C.yel] : ['OOPS', C.red];
     const n = needle();
+    if (avg > 0.62) { combo++; bestCombo = Math.max(bestCombo, combo); comboBonus += (avg > 0.82 ? 80 : 40) * combo; sound.play(avg > 0.82 ? 'star' : 'pop'); }
+    else { if (combo >= 2) pops.push({ kind: 'text', x: n.x, y: n.y - 150, vx: 0, vy: -30, life: 1, txt: 'COMBO BREAK', c: C.red, size: 11 }); combo = 0; sound.play(avg > 0.4 ? 'tap' : 'drop'); }
     pops.push({ kind: 'text', x: n.x, y: n.y - 120, vx: 0, vy: -40, life: 1.1, txt, c: col });
+    if (combo >= 2) pops.push({ kind: 'text', x: n.x, y: n.y - 96, vx: 0, vy: -40, life: 1.1, txt: `COMBO ×${combo}`, c: C.mag, size: 12 });
     chunkDev = chunkCnt = 0; nextMilestone += 0.125;
   }
   if (prog >= END) finishLevel();
@@ -235,19 +304,27 @@ function update(dt) {
       if (bd <= tol * 2) {
         // 천은 곡선을 알아서 따라가지 않고, 곧게(세로 화면은 위로, 가로 화면은 왼쪽으로) 밀려간다.
         // 곡선 구간에서는 사용자가 천을 옆으로 끌어서 선을 맞춰야 한다.
-        const spd = Math.min(60 + level * 10, 150) * Math.min(1.3, Math.max(0.8, Math.min(W, H) / 400));
+        const spd = Math.min(60 + level * 10, 150) * Math.min(1.3, Math.max(0.8, Math.min(W, H) / 400)) * (mod?.id === 'turbo' ? 1.4 : 1);
         const n = needle();
         if (vertical()) off.y = Math.min(n.y, Math.max(n.y - fab.h, off.y - spd * dt));
         else off.x = Math.min(n.x, Math.max(n.x - fab.w, off.x - spd * dt));
       }
+      if (mod?.id === 'wind') {
+        // 바람: 진행 방향과 직각으로 천이 천천히 흔들리며 밀린다
+        const w = Math.sin(levelTime * 0.9) * (38 + level * 4) * dt, n = needle();
+        if (vertical()) off.x = Math.min(n.x, Math.max(n.x - fab.w, off.x + w));
+        else off.y = Math.min(n.y, Math.max(n.y - fab.h, off.y + w));
+      }
       sew();
     }
+    if (flash > 0) flash -= dt;
     const strokes = Math.floor(t * STROKES_PER_SEC + 0.5);   // 위상 0.5 = 바늘이 가장 아래
     if (strokes !== strokeCount) {
       strokeCount = strokes;
       if (movedSinceStroke && !offTrack) {                    // 천이 움직인 만큼, 선 위에서만 박힌다
         const q = tip();
         stitches.push({ x: q.x, y: q.y, a: Math.atan2(path[Math.min(prog, N - 1)].ny, path[Math.min(prog, N - 1)].nx) });
+        sound.tone(1900 + (strokes % 2) * 200, 0.018, { type: 'square', vol: 0.12 });
       }
       movedSinceStroke = false;
     }
@@ -300,8 +377,36 @@ function drawFabric() {
   ctx.strokeStyle = 'rgba(255,79,216,.6)'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2;   // 가장자리 박음선
   roundRect(10, 10, fab.w - 20, fab.h - 20, 2); ctx.stroke(); ctx.setLineDash([]);
   drawGuide();
+  drawExtras();
   drawStitches();
   ctx.restore();
+}
+function drawExtras() {
+  for (const g of gold) {
+    ctx.save();
+    tracePath(g.a, Math.min(N - 1, g.b));
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = g.done ? (g.cnt && g.sum / g.cnt > 0.55 ? 'rgba(255,225,77,.55)' : 'rgba(154,147,201,.25)') : `rgba(255,225,77,${0.35 + 0.25 * Math.sin(t * 6)})`;
+    ctx.lineWidth = tol * 1.6; ctx.stroke();
+    ctx.restore();
+  }
+  for (const pn of pins) {
+    ctx.save(); ctx.translate(pn.x, pn.y);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(2, 3, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d6dbe3'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9, 9); ctx.stroke();
+    ctx.fillStyle = pn.hit ? '#666' : C.red; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-3, -3, 2, 2);
+    if (!pn.hit) { ctx.strokeStyle = `rgba(255,92,122,${0.3 + 0.3 * Math.sin(t * 5)})`; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+// 정전: 바늘 주변만 밝게
+function drawDark() {
+  if (mod?.id !== 'dark' || state !== 'play') return;
+  const n = needle(), r = Math.max(110, Math.min(W, H) * 0.3);
+  const g = ctx.createRadialGradient(n.x, n.y - 30, r * 0.35, n.x, n.y - 30, r);
+  g.addColorStop(0, 'rgba(4,3,14,0)'); g.addColorStop(1, 'rgba(4,3,14,.94)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
 function tracePath(from, to) {
@@ -403,7 +508,7 @@ function drawPops() {
   for (const p of pops) {
     if (p.kind === 'text') {
       ctx.globalAlpha = Math.min(1, p.life * 1.6);
-      ctx.font = `16px ${PX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = `${p.size || 16}px ${PX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = 6; ctx.strokeStyle = '#07061a'; ctx.strokeText(p.txt, p.x, p.y);
       ctx.fillStyle = p.c; ctx.fillText(p.txt, p.x, p.y);
       ctx.globalAlpha = 1;
@@ -419,7 +524,7 @@ function drawHUD() {
   if (state === 'intro') return;
   const acc = devCount ? devSum / devCount : 1;
   const pct = state === 'clear' ? 1 : Math.min(1, prog / END);
-  drawTopHUD(ctx, W, { level, sub: `${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, pct, label: `박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, color: C.lime });
+  drawTopHUD(ctx, W, { level, sub: `${levelTime.toFixed(0)}초 · ${runScore.toLocaleString()}점`, pct, label: `${combo >= 2 ? `🔥${combo} · ` : ''}${mod ? mod.icon + ' ' : ''}박음질 ${Math.round(pct * 100)}% · 정확도 ${Math.round(acc * 100)}%`, color: C.lime });
   if (state === 'play' && levelTime < 8 && prog < 40) drawTip(ctx, W, H - 54, '천을 끌어서 선을 바늘 밑에 맞추세요!');
 }
 
@@ -429,16 +534,18 @@ function render() {
   drawTable();
   drawFabric();
   drawHint();
+  drawDark();
   drawMachine();
   drawPops();
   drawHUD();
+  if (flash > 0) { ctx.fillStyle = `rgba(255,92,122,${flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
 }
 
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!document.hidden) { update(dt); render(); }
+  if (!document.hidden) { if (!shell.paused()) update(dt); render(); }
   requestAnimationFrame(loop);
 }
 resize();
@@ -450,6 +557,7 @@ window.__game = {
   get state() { return state; }, get level() { return level; }, get runScore() { return runScore; },
   get path() { return path; }, get prog() { return prog; }, get tol() { return tol; },
   get off() { return { x: off.x, y: off.y }; }, get stitchCount() { return stitches.length; }, get offTrack() { return offTrack; },
+  get t() { return t; }, get mod() { return mod; }, setMod(id) { mod = MODS.find(m => m.id === id) || null; placeExtras(); }, get pins() { return pins; }, get combo() { return combo; },
   get steer() { const { best, q } = nearest(); return { dx: q.x - path[best].x, dy: q.y - path[best].y }; }, get needle() { return needle(); },
 };
 

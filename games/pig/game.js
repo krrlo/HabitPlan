@@ -6,7 +6,18 @@ import * as challenge from '../../js/challenge.js';
 const VS = challenge.incoming('pig');
 import { C, PX, drawSpace, drawTopHUD, drawTip, pxBar, drawOrbiters, drawFlyers, drawEmoji, setPixelEmoji, pixelizeBigs } from '../../js/space.js';
 
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 const GAME_ID = 'pig';
+// 이번 판 변수 (레벨 2부터 하나씩)
+const MODS = [
+  { id: 'rain', icon: '🌧', name: '진흙 비', desc: '하늘에서 흙이 떨어져 돼지가 다시 더러워져요 · 점수 1.3배', color: '#ff8a5c', mult: 1.3 },
+  { id: 'float', icon: '🌀', name: '무중력', desc: '돼지들이 둥실둥실 떠다녀요 · 점수 1.3배', color: '#5ef2ff', mult: 1.3 },
+  { id: 'rush', icon: '⏱', name: '타임어택', desc: '제한 시간이 25% 줄어요 · 점수 1.5배', color: '#ffe14d', mult: 1.5, min: 3 },
+  { id: 'boss', icon: '🐗', name: '왕돼지 출몰', desc: '엄청 큰 왕돼지가 와요. 씻기면 점수 3배!', color: '#ff4fd8', mult: 1, min: 3 },
+  { id: 'drought', icon: '💧', name: '물 절약', desc: '물이 빨리 닳지만 스펀지가 자주 날아와요 · 1.25배', color: '#5ef2ff', mult: 1.25 },
+];
+let mod = null, nextMod = null, rainT = 0, bossMade = false, warnSec = 0;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -63,7 +74,7 @@ let combo = 0, lastWashT = -99, levelPts = 0, newFound = [];
 const particles = [];
 let shake = 0, levelBonus = 0, itemTimer = 10, item = null;
 let fever = 0, mudFlash = 0, frameDt = 0.016;
-const timeLimit = () => Math.round(14 + total * 9.5 - Math.min(level - 1, 10) * 1.2 + up.time * 6);
+const timeLimit = () => Math.round((14 + total * 9.5 - Math.min(level - 1, 10) * 1.2 + up.time * 6) * (mod?.id === 'rush' ? 0.75 : 1));
 const comboWindow = () => 4 + up.combo * 2;
 const splats = [];
 
@@ -80,7 +91,7 @@ function resize() {
 window.addEventListener('resize', resize);
 const CROWD = { 1: 1, 2: 0.62, 3: 0.46, 4: 0.38 };
 const baseScale = () => Math.min(W * 0.8, H * 0.48) / SPACE * (CROWD[maxOn] || 0.42) * (state === 'intro' ? 1 : Math.max(0.82, 1 - (level - 1) * 0.02));
-const pigScale = p => baseScale() * p.K.size;
+const pigScale = p => baseScale() * p.K.size * (p.boss ? 1.45 : 1);
 
 // ---------- 돼지 모양 ----------
 function silhouette(c) {
@@ -220,11 +231,12 @@ function toLocal(p, x, y) {
 const inside = (lx, ly, pad = 30) => lx > -pad && lx < SPACE + pad && ly > -pad && ly < SPACE + pad;
 
 // ---------- 소리 (선택) ----------
-let audio = null, noiseGain = null, muted = false;
+let audio = null, noiseGain = null;
 function initAudio() {
   if (audio) return;
   try {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
+    audio = sound.context();
+    if (!audio) return;
     const len = audio.sampleRate;
     const buf = audio.createBuffer(1, len, audio.sampleRate);
     const data = buf.getChannelData(0);
@@ -232,16 +244,16 @@ function initAudio() {
     const src = audio.createBufferSource(); src.buffer = buf; src.loop = true;
     const bp = audio.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.7;
     noiseGain = audio.createGain(); noiseGain.gain.value = 0;
-    src.connect(bp); bp.connect(noiseGain); noiseGain.connect(audio.destination);
+    src.connect(bp); bp.connect(noiseGain); noiseGain.connect(sound.out());
     src.start();
   } catch { audio = null; }
 }
 function setSprayVolume(v) {
   if (!audio || !noiseGain) return;
-  noiseGain.gain.setTargetAtTime(muted ? 0 : v, audio.currentTime, 0.03);
+  noiseGain.gain.setTargetAtTime(v, audio.currentTime, 0.03);
 }
 function squeal() {
-  if (!audio || muted) return;
+  if (!audio) return;
   const now = audio.currentTime;
   [[0, 700, 1100], [0.18, 900, 1400]].forEach(([dt, f0, f1]) => {
     const o = audio.createOscillator(), g = audio.createGain();
@@ -251,18 +263,18 @@ function squeal() {
     g.gain.setValueAtTime(0.0001, now + dt);
     g.gain.exponentialRampToValueAtTime(0.18, now + dt + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.2);
-    o.connect(g); g.connect(audio.destination);
+    o.connect(g); g.connect(sound.out());
     o.start(now + dt); o.stop(now + dt + 0.22);
   });
 }
 
 function thud() {
-  if (!audio || muted) return;
+  if (!audio) return;
   const now = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
   o.type = 'sine';
   o.frequency.setValueAtTime(170, now); o.frequency.exponentialRampToValueAtTime(45, now + 0.25);
   g.gain.setValueAtTime(0.5, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  o.connect(g); g.connect(audio.destination); o.start(now); o.stop(now + 0.32);
+  o.connect(g); g.connect(sound.out()); o.start(now); o.stop(now + 0.32);
 }
 
 
@@ -336,6 +348,7 @@ function spawnPig() {
   const lane = lanes.findIndex(x => !x);
   if (lane < 0 || queue <= 0) return;
   const p = makePig(pickKind(), lane);
+  if (mod?.id === 'boss' && !bossMade) { bossMade = true; p.boss = true; addMud(p, 6); p.mudStart = Math.max(1, measureMud(p)); popText('🐗 왕돼지 등장!', W / 2, H * 0.2, C.mag, 28); sound.play('taunt'); }
   lanes[lane] = p; pigs.push(p); queue--;
   // 아주 가끔 황금 돼지가 같이 나온다 (보너스, 시간 지나면 도망)
   if (level >= 2 && !goldThisLevel && Math.random() < 0.09 + up.luck * 0.07) {
@@ -350,6 +363,7 @@ function spawnPig() {
 function startLevel() {
   gun.x = W / 2; gun.y = H - 64;
   state = 'play';
+  mod = nextMod ? MODS.find(m => m.id === nextMod) : shell.pickMod(MODS, level); nextMod = null; rainT = 3; bossMade = false; warnSec = 0;
   levelTime = 0; water = 100;
   particles.length = 0;
   resetFx();
@@ -363,6 +377,9 @@ function startLevel() {
   itemTimer = (6 + Math.random() * 5) * (1 - up.luck * 0.15); levelBonus = 0; fever = 0;
   $('next').hidden = false; $('ups').textContent = '';
   $('intro').hidden = true; $('clear').hidden = true;
+  if (mod) shell.showMod(mod, level);
+  else shell.banner(`LV.${String(level).padStart(2, '0')}`, `돼지 ${total}마리를 ${timeLimit()}초 안에!`, { kicker: 'STAGE START', ms: 1600 });
+  sound.play('whoosh');
 }
 
 function pigWashed(p) {
@@ -383,9 +400,10 @@ function pigWashed(p) {
     lastWashT = t;
   }
   const mult = p.K.rare ? 1 : 1 + (combo - 1) * (0.5 + up.combo * 0.25);
-  const pts = Math.round(p.K.pts * mult);
+  const pts = Math.round(p.K.pts * mult * (p.boss ? 3 : 1));
   levelPts += pts;
   popText(`반짝! +${pts}`, p.x, p.y - s * 130, '#ffffff', 26);
+  if (!p.K.rare && combo >= 2) sound.play(combo >= 4 ? 'star' : 'pop');
   if (!p.K.rare && combo >= 2) { popText(combo >= 4 ? `미쳤다! 콤보 x${combo}` : `콤보 x${combo}!`, W / 2, H * 0.22, combo >= 3 ? C.yel : C.cyan, 30 + Math.min(combo, 5) * 3); shake = 6 + combo * 2; }
   if (!dex.includes(p.kind)) {
     dex.push(p.kind); newFound.push(p.kind);
@@ -413,12 +431,15 @@ function finishLevel() {
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('clear-msg').textContent = `돼지 ${total}마리를 ${levelTime.toFixed(1)}초 만에 씻겼어요!`;
   if (newFound.length) $('clear-msg').textContent += ` 📖 새로 발견: ${newFound.map(k => KINDS[k].name).join(', ')}`;
-  const gain = levelPts + level * 150 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + levelBonus;
+  if (mod && mod.mult > 1) $('clear-msg').textContent += ` · ${mod.icon} ${mod.name} ×${mod.mult}`;
+  sound.play('win');
+  const gain = Math.round((levelPts + level * 150 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + levelBonus) * (mod?.mult || 1));
   runScore += gain;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
   const coins = profile.record('pig', { cleared: true, level, time: levelTime, par, timeLeft: timeLimit() - levelTime, acc: undefined, gain });
   $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins} 코인 🪙</small>`);
   showVs();
+  shell.best(runScore, $('score-box'));
   recordScore();
   if (level + 1 > bestLevel) {
     bestLevel = level + 1;
@@ -456,6 +477,8 @@ function gameOver() {
   $('stars').textContent = '';
   $('clear-msg').textContent = `Lv.${level}에서 시간이 다 됐어요. ${total - washed}마리가 아직 꼬질꼬질 😏`;
   $('score-box').innerHTML = `이번 판 총 ${runScore.toLocaleString()}점`;
+  shell.best(runScore, $('score-box'));
+  sound.play('wrong');
   profile.record('pig', { cleared: false, level });
   showVs();
   $('next').hidden = true; $('ups').textContent = '';
@@ -519,11 +542,14 @@ function renderDex() {
 $('start').onclick = () => { initAudio(); level = 1; runScore = 0; up = freshUp(); startLevel(); };
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) { level = 1; runScore = 0; up = freshUp(); over = false; } startLevel(); };
-$('mute').onclick = e => {
-  muted = !muted;
-  e.currentTarget.textContent = muted ? '🔇' : '🔊';
-  if (muted) setSprayVolume(0);
-};
+shell.init({
+  game: GAME_ID, track: 'drive', countdown: true,
+  isPlaying: () => state === 'play',
+  onRestart: () => $('retry').onclick(),
+  restartLabel: '이 레벨 다시',
+  info: () => `LV.${level} · 🐷 ${washed}/${total}마리 · 남은 ${Math.max(0, Math.ceil(timeLimit() - levelTime))}초${mod ? ` · ${mod.icon} ${mod.name}` : ''}`,
+});
+shell.onPause(on => { if (on) { pointer.down = false; gun.held = false; setSprayVolume(0); } });
 
 // ---------- 갱신 ----------
 function streamDist(px, py) {      // 물총에서 물줄기 끝(조금 더 멀리)까지 선분과의 거리
@@ -675,11 +701,12 @@ const ITEM_EMOJI = { sponge: '🧽', bomb: '💣', star: '⭐' };
 function spawnItem(kind) {
   const dir = Math.random() < 0.5 ? 1 : -1;
   const r = Math.random();
-  kind = kind || (level >= 2 && r < 0.3 ? 'bomb' : r < 0.55 ? 'star' : 'sponge');
+  kind = kind || (mod?.id === 'drought' ? (r < 0.75 ? 'sponge' : 'star') : level >= 2 && r < 0.3 ? 'bomb' : r < 0.55 ? 'star' : 'sponge');
   item = { kind, x: dir > 0 ? -40 : W + 40, vx: dir * W * (0.24 + Math.min(level, 10) * 0.02), baseY: Math.max(110, H * 0.17) + Math.random() * H * 0.08, y: 0 };
 }
 function hitItem() {
   const { kind, x, y } = item;
+  sound.play(kind === 'bomb' ? 'crack' : kind === 'star' ? 'achieve' : 'ok');
   if (kind === 'sponge') {
     water = 100; levelBonus += 150;
     popText('+150 물 가득!', x, y, C.cyan, 24); sparkle(x, y, 10, '🫧');
@@ -692,7 +719,7 @@ function hitItem() {
     for (const p of pigs) if (!p.done) addMud(p, 1);
     popText('펑! 흙폭탄', x, y, '#ff8a5c', 28);
   }
-  item = null; itemTimer = (7 + Math.random() * 6) * (1 - up.luck * 0.15);
+  item = null; itemTimer = (7 + Math.random() * 6) * (1 - up.luck * 0.15) * (mod?.id === 'drought' ? 0.45 : 1);
 }
 
 function updatePig(p, dt) {
@@ -710,7 +737,7 @@ function updatePig(p, dt) {
   }
   if (!p.leaving && state === 'play') { const hw = 135 * s * p.bx; targetX = Math.max(hw, Math.min(W - hw, targetX)); }   // 화면 밖으로 나가지 않게
   p.x += (targetX - p.x) * Math.min(1, dt * (p.leaving ? 2.5 : 5));
-  p.y = state === 'intro' ? H * 0.4 : p.baseY;
+  p.y = state === 'intro' ? H * 0.4 : p.baseY + (mod?.id === 'float' && state === 'play' && !p.done ? Math.sin(t * 1.3 + p.phase * 0.7) * H * 0.07 : 0);
   const moving = Math.abs(targetX - p.x) > 1.5;
   p.bob = Math.sin(t * 9 + p.phase) * (moving ? 4 : 1.2) * s * 2;
   if (p.done) {
@@ -754,6 +781,22 @@ function update(dt) {
     levelTime += dt;
     if (fever > 0) { fever -= dt; water = 100; }
     if (levelTime >= timeLimit()) { gameOver(); return; }
+    const leftS = Math.ceil(timeLimit() - levelTime);
+    if (leftS <= 5 && leftS !== warnSec) { warnSec = leftS; sound.play('tick'); }
+    if (mod?.id === 'rain') {
+      rainT -= dt;
+      if (rainT <= 0) {
+        rainT = Math.max(2.2, 4 - level * 0.12);
+        const live = pigs.filter(q => !q.done && !q.leaving && !q.K.rare);
+        const v = live[Math.floor(Math.random() * live.length)];
+        if (v) {
+          addMud(v, 2); v.hit = 0.4;
+          const s2 = pigScale(v);
+          for (let i = 0; i < 8; i++) particles.push({ type: 'chunk', x: v.x + (Math.random() - .5) * s2 * 200, y: v.y - s2 * 200 - Math.random() * 80, vx: (Math.random() - .5) * 40, vy: 220 + Math.random() * 120, life: 0.5, r: 5 + Math.random() * 5, grav: 400 });
+          popText('철퍽!', v.x, v.y - s2 * 160, '#ff8a5c', 20); sound.play('splash');
+        }
+      }
+    }
     if (queue > 0 && lanes.some(x => !x)) { spawnT -= dt; if (spawnT <= 0) spawnPig(); }
     for (let i = splats.length - 1; i >= 0; i--) {          // 화면에 튄 흙은 물을 쏘면 지워진다
       const sp = splats[i];
@@ -771,7 +814,7 @@ function update(dt) {
       else if (spraying && Math.hypot(pointer.x - item.x, pointer.y - item.y) < 48) hitItem();
     }
     if (spraying) {
-      water = Math.max(0, water - (16 + Math.min(level, 10) * 1.4) * (1 - Math.min(0.6, up.tank * 0.25)) * dt);
+      water = Math.max(0, water - (16 + Math.min(level, 10) * 1.4) * (1 - Math.min(0.6, up.tank * 0.25)) * (mod?.id === 'drought' ? 1.5 : 1) * dt);
       spawnSpray();
       setSprayVolume(0.22);
       washPigs();
@@ -856,9 +899,9 @@ function drawPig(p) {
   if (state === 'play' && !p.done && p.alpha > 0.5) {
     const bw = Math.max(36, s * 180), by = p.y + s * 215;
     pxBar(ctx, p.x - bw / 2, by, bw, 12, p.clean, p.K.rare ? C.yel : C.mag);
-    if (p.tag > 0 || p.K.rare) {
+    if (p.tag > 0 || p.K.rare || p.boss) {
       ctx.font = '13px DotGothic16,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4; ctx.strokeStyle = '#07061a'; const label = p.K.rare ? `${p.K.name} ${Math.ceil(p.life)}초` : p.K.name;
+      ctx.lineWidth = 4; ctx.strokeStyle = '#07061a'; const label = p.K.rare ? `${p.K.name} ${Math.ceil(p.life)}초` : p.boss ? `🐗 왕${p.K.name} ×3` : p.K.name;
       ctx.strokeText(label, p.x, by + 24); ctx.fillStyle = p.K.rare ? C.yel : '#fff'; ctx.fillText(label, p.x, by + 24);
     }
   }
@@ -956,7 +999,7 @@ function drawHUD() {
   let pct = state === 'clear' ? 1 : washed;
   if (state === 'play') { for (const p of pigs) if (!p.done && !p.K.rare) pct += p.clean; pct /= Math.max(1, total); }
   const left = Math.max(0, Math.ceil(timeLimit() - levelTime));
-  drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct, label: fever > 0 ? `FEVER ${Math.ceil(fever)}` : `🐷 ${washed}/${total}마리`, color: fever > 0 ? C.yel : C.mag });
+  drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct, label: fever > 0 ? `FEVER ${Math.ceil(fever)}` : `${mod ? mod.icon + ' ' : ''}🐷 ${washed}/${total}마리`, color: fever > 0 ? C.yel : C.mag });
   // 콤보 (남은 시간 막대와 함께)
   if (state === 'play' && combo >= 2) {
     const k = 1 - (t - lastWashT) / comboWindow();
@@ -1002,7 +1045,7 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!document.hidden) { update(dt); render(); }
+  if (!document.hidden) { if (!shell.paused()) update(dt); render(); }
   requestAnimationFrame(loop);
 }
 // 시작 화면에서도 돼지가 보이도록
@@ -1014,7 +1057,7 @@ pixelizeBigs();
 requestAnimationFrame(loop);
 
 // 개발/테스트용 훅
-window.__game = { get runScore() { return runScore; }, get state() { return state; }, get level() { return level; }, get pigs() { return pigs; },
+window.__game = { get t() { return t; }, get mod() { return mod; }, setMod(id) { nextMod = id; mod = MODS.find(m => m.id === id) || null; }, get runScore() { return runScore; }, get state() { return state; }, get level() { return level; }, get pigs() { return pigs; },
   get washed() { return washed; }, get total() { return total; }, get combo() { return combo; }, get up() { return up; }, get dex() { return dex; },
   get splats() { return splats.length; }, get item() { return item; }, startLevel, startEvent, forceItem: spawnItem, pigWashed,
   setLevel: v => { level = v; }, get fever() { return fever; }, get timeLimit() { return timeLimit(); }, setTime: v => { levelTime = v; },

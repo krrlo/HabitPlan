@@ -9,26 +9,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=11">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 </head>
 <body>
 <canvas id="game" aria-label="돼지 씻기기 게임 화면"></canvas>
 <a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
-<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
 
 <section id="intro" class="overlay">
   <div class="card">
     <div class="big">🐷</div>
     <h1>꿀꿀 목욕탕</h1>
     <p>꼬질꼬질한 돼지들이 몰려왔어요!<br>물총으로 한 마리씩 깨끗이 씻겨주세요.</p>
+    <ol class="howto">
+      <li><i>🔫</i><b>물총 잡기</b>아래 물총을 꾹 누른 채</li>
+      <li><i>💦</i><b>쓱쓱 씻기</b>배와 발까지 꼼꼼히</li>
+      <li><i>🔥</i><b>연달아!</b>빨리 씻기면 콤보</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li>아래 <b>물총을 꾹 누른 채</b> 움직이면 물이 나가요</li>
-      <li>물줄기가 지나가는 곳은 다 씻겨요 · 배와 발도 꼼꼼히!</li>
-      <li>연달아 씻기면 <b>콤보</b> 점수가 쑥쑥 🔥</li>
+      <li>물줄기가 지나가는 곳은 다 씻겨요 · 물은 쉬면 다시 차요</li>
       <li>판을 깰 때마다 <b>업그레이드</b>를 하나 골라요</li>
-      <li>가끔 나오는 <b>👑 황금 돼지</b>는 코인 보너스!</li>
       <li>🧽 물 가득 · ⭐ 피버(무한 물) · 💣 쏘면 흙이 펑!</li>
+      <li>가끔 나오는 <b>👑 황금 돼지</b>는 코인 보너스</li>
+      <li>레벨 2부터 <b>이번 판 변수</b>: 🌧 진흙 비 · 🌀 무중력 · ⏱ 타임어택 · 🐗 왕돼지 · 💧 물 절약</li>
     </ul>
+    </details>
     <div id="dex" class="dex"></div>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
@@ -52,6 +57,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=15"></script>
+<script type="module" src="game.js?v=16"></script>
 </body>
 </html>

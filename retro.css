@@ -233,3 +233,72 @@ b{font-weight:400;color:var(--yel)}
   .overlay>.card h1{font-size:1.6rem}
   .overlay>.card:not(:has(>ul)){display:block;max-width:440px}
 }
+
+/* ===== 공통 게임 틀 (js/shell.js) ===== */
+#gp-menu.back{position:fixed;left:calc(12px + env(safe-area-inset-left));top:12px;z-index:4;width:40px;height:58px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--cyan);cursor:pointer}
+#gp-menu.back:active{transform:translateY(2px)}
+#gp-menu.inline{position:static;width:44px;height:36px;margin:3px}
+#gp-menu[data-icon=pause]{--c:var(--yel);color:var(--yel)}
+.gp-snd{display:inline-flex;align-items:center;gap:6px;margin:12px auto 0;background:none;border:0;color:var(--dim);font:inherit;font-size:.85rem;padding:6px 10px;cursor:pointer}
+.gp-snd:hover{color:var(--cyan)}
+.overlay.gp-pause{z-index:50;background:rgba(7,6,26,.8);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay.gp-pause[hidden]{display:none}
+.gp-card{max-width:340px!important;width:100%;text-align:center;animation:gpIn .18s steps(3)}
+@keyframes gpIn{from{transform:scale(.92);opacity:0}}
+.gp-kicker{font-family:var(--px);font-size:10px;color:var(--cyan)!important;letter-spacing:.2em;margin:0 0 6px}
+.gp-card h2{margin:0 0 4px;font-size:1.5rem}
+.gp-info{min-height:0;font-size:.85rem;margin:2px 0 6px}
+.gp-info:empty{display:none}
+.gp-sound{margin:16px 3px 4px;padding:12px;background:#07061a;box-shadow:inset 0 0 0 3px var(--line);display:grid;gap:12px;text-align:left}
+.gp-row{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:8px;color:var(--ink)!important;font-size:.9rem}
+.gp-row em{font-style:normal;font-family:var(--px);font-size:9px;color:var(--yel);text-align:right}
+.gp-row input[type=range]{-webkit-appearance:none;appearance:none;width:100%;margin:0;height:14px;padding:0;background:linear-gradient(90deg,var(--cyan) var(--v,50%),#231d55 var(--v,50%));box-shadow:0 0 0 2px #07061a,0 0 0 4px var(--line)!important;cursor:pointer}
+.gp-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:24px;background:var(--yel);box-shadow:0 0 0 2px #07061a;border:0}
+.gp-row input[type=range]::-moz-range-thumb{width:16px;height:24px;background:var(--yel);border:0;border-radius:0;box-shadow:0 0 0 2px #07061a}
+.gp-row input[type=range]:focus-visible{outline:2px solid var(--yel);outline-offset:4px}
+.gp-mute{background:transparent;border:0;color:var(--cyan);font:inherit;font-size:.88rem;padding:8px;box-shadow:inset 0 0 0 2px var(--line);cursor:pointer}
+.gp-mute.off{color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.gp-keys{font-size:.75rem!important;margin:12px 0 0!important;color:#6d66a0!important}
+@media (hover:none){.gp-keys{display:none}}
+.gp-count{position:fixed;left:50%;top:50%;z-index:55;transform:translate(-50%,-50%);font-family:var(--px);font-size:64px;color:var(--yel);text-shadow:-4px 0 var(--cyan),4px 0 var(--mag),0 6px 0 #000;pointer-events:none}
+.gp-count[hidden]{display:none}
+.gp-count.go{animation:gpCount .42s steps(4)}
+@keyframes gpCount{from{transform:translate(-50%,-50%) scale(1.8);opacity:0}30%{opacity:1}}
+.gp-banner{--bc:var(--yel);position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));z-index:20;transform:translate(-50%,-20px);opacity:0;pointer-events:none;
+  min-width:220px;max-width:min(88vw,420px);padding:10px 16px 12px;text-align:center;background:rgba(18,14,56,.95);
+  box-shadow:0 -3px 0 0 var(--bc),0 3px 0 0 var(--bc),-3px 0 0 0 var(--bc),3px 0 0 0 var(--bc),0 8px 0 3px rgba(0,0,0,.35);transition:transform .25s steps(4),opacity .25s steps(4)}
+.gp-banner.show{transform:translate(-50%,0);opacity:1}
+.gp-banner small{display:block;font-size:11px;color:var(--bc);letter-spacing:.06em;margin-bottom:4px}
+.gp-banner strong{display:block;font-weight:400;font-size:1.2rem;color:var(--ink);text-shadow:0 2px 0 #000}
+.gp-banner span{display:block;font-size:.85rem;color:var(--dim);margin-top:4px;line-height:1.45;word-break:keep-all}
+.gp-best{margin:4px 0 6px;font-size:.85rem;color:var(--dim)}
+.gp-best b{font-family:var(--px);font-size:10px;color:#07061a;background:var(--yel);padding:4px 6px;display:inline-block;animation:gpRec .6s steps(2) 3}
+.gp-best.new span{color:var(--yel)}
+.gp-best .gap{color:#7e77b0}
+@keyframes gpRec{50%{background:var(--mag)}}
+
+/* 시작 카드: 긴 규칙 대신 '이렇게 해요' 3단계 + 접어둔 자세한 규칙 */
+.howto{list-style:none;margin:6px 3px 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;counter-reset:how}
+.howto li{counter-increment:how;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;background:#07061a;box-shadow:inset 0 0 0 3px var(--line);font-size:.78rem;line-height:1.35;color:var(--ink);word-break:keep-all;text-align:center}
+.howto li::before{content:counter(how);position:absolute;left:-3px;top:-3px;font-family:var(--px);font-size:8px;background:var(--cyan);color:#07061a;padding:3px 4px}
+.howto i{font-style:normal;font-size:1.8rem;line-height:1;height:34px;display:flex;align-items:center}
+.howto b{display:block;font-size:.84rem}
+.rules{margin:0 3px 6px;text-align:left}
+.rules summary{cursor:pointer;color:var(--cyan);font-size:.85rem;padding:6px 2px;list-style:none;text-align:center}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary::after{content:" ▾"}
+.rules[open] summary::after{content:" ▴"}
+.card .rules ul{margin:6px 0 4px!important;font-size:.84rem;line-height:1.7}
+@media (orientation: landscape) and (max-height: 560px) {
+  .overlay>.card>.howto,.overlay>.card>.rules,.overlay>.card>.dex{grid-column:2}
+  .overlay>.card>.howto{grid-row:1 / span 3;margin-top:6px}
+  .overlay>.card>.rules{grid-row:4}
+  .overlay>.card>.gp-snd{grid-column:2;grid-row:5;justify-self:center}
+  .overlay>.card .big img{width:52px!important;height:52px!important}
+  .overlay>.card>.btn{margin-top:10px;padding-top:11px;padding-bottom:11px}
+  .overlay>.card:has(>.howto){display:grid;max-width:760px}
+  .gp-card{max-width:560px!important;display:grid!important;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
+  .gp-card>*{grid-column:1}
+  .gp-card>.gp-sound{grid-column:2;grid-row:1 / span 5}
+  .gp-card>.gp-keys{grid-column:2;grid-row:6}
+}

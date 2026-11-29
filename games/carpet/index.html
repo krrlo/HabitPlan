@@ -9,26 +9,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=1">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 </head>
 <body>
 <canvas id="game" aria-label="카페트 청소 게임 화면"></canvas>
 <a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
-<button id="mute" class="mute" type="button" aria-label="소리 켜기/끄기">🔊</button>
 
 <section id="intro" class="overlay">
   <div class="card">
     <div class="big">🧹</div>
     <h1>우주 카페트 대청소</h1>
     <p>외계 고양이가 카페트를 엉망으로 만들었어요.<br>청소기로 싹 닦아주세요!</p>
+    <ol class="howto">
+      <li><i>👆</i><b>문질러요</b>누른 채 문지르면 쓱쓱</li>
+      <li><i>🗑</i><b>통 비우기</b>먼지통이 차면 비워요</li>
+      <li><i>🔥</i><b>쉬지 말고</b>이어 닦으면 콤보</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li>화면을 <b>누른 채 문지르면</b> 청소기가 빨아들여요</li>
-      <li>쉬지 않고 닦으면 <b>콤보</b>! 30콤보면 피버 터보</li>
+      <li>30콤보면 피버 터보 · 🧴 세제를 빨아들이면 터보</li>
       <li>반짝이는 얼룩 밑엔 <b>보물</b>이 숨어 있어요 (진짜 코인!)</li>
-      <li>🛸 UFO 그림자가 보이면 피하거나, 청소기로 <b>흙폭탄을 받아내요</b> (+200)</li>
+      <li>🛸 UFO 그림자가 보이면 피하거나 <b>흙폭탄을 받아내요</b> (+200)</li>
       <li>분홍 <b>껌</b>은 박박, 보라 <b>주스</b>는 빨리 안 닦으면 번져요</li>
-      <li>먼지통이 꽉 차면 <b>통 비우기</b> · 외계 고양이는 건드리면 도망 (+100)</li>
+      <li>외계 고양이는 청소기로 건드리면 도망 (+100)</li>
+      <li>레벨 2부터 <b>이번 판 변수</b>: 🌑 정전 · 🐾 고양이 파티 · 🧃 주스 대참사 · 💎 보물 카페트 · ⏱ 타임어택</li>
     </ul>
+    </details>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
     <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
@@ -50,6 +56,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

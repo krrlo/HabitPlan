@@ -249,11 +249,20 @@ export function drawTopHUD(ctx, W, { level, sub, pct, label, color = C.cyan }) {
 
 // 화면 아래쪽 안내 말풍선
 export function drawTip(ctx, W, y, text) {
+  // 화면이 좁으면 글자를 여러 줄로 나눠 말풍선 밖으로 넘치지 않게
   ctx.font = `14px ${KR}`;
-  const w = Math.min(W - 24, ctx.measureText(text).width + 36);
-  pxBox(ctx, W / 2 - w / 2, y - 20, w, 40, C.panel, C.mag, 3);
+  const maxW = Math.min(W - 24, 460) - 32, lines = [];
+  let line = '';
+  for (const word of String(text).split(' ')) {
+    const tryL = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(tryL).width > maxW) { lines.push(line); line = word; } else line = tryL;
+  }
+  if (line) lines.push(line);
+  const w = Math.min(W - 24, Math.max(...lines.map(l => ctx.measureText(l).width)) + 36), lh = 19, h = 22 + lines.length * lh;
+  const top = Math.min(y - 20, y + 20 - h);
+  pxBox(ctx, W / 2 - w / 2, top, w, h, C.panel, C.mag, 3);
   ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(text, W / 2, y + 1);
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, top + 11 + lh / 2 + i * lh + 1));
 }
 
 // 글자 이모지를 도트 이미지로 바꿔 넣기 (시작/결과 카드의 큰 그림)

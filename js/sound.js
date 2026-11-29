@@ -22,8 +22,8 @@ function apply() {
   if (!ac) return;
   const now = ac.currentTime;
   master.gain.setTargetAtTime(cfg.muted ? 0 : 1, now, 0.02);
-  sfxBus.gain.setTargetAtTime(cfg.sfx * 0.9, now, 0.02);
-  bgmBus.gain.setTargetAtTime(cfg.bgm * 0.32, now, 0.05);
+  sfxBus.gain.setTargetAtTime(held ? 0 : cfg.sfx * 0.9, now, 0.02);
+  bgmBus.gain.setTargetAtTime(cfg.bgm * 0.32 * (held ? 0.4 : 1), now, 0.05);
 }
 
 // 첫 터치/클릭 때 불러야 소리가 난다 (브라우저 자동재생 정책)
@@ -41,7 +41,7 @@ export function unlock() {
 // 탭을 떠나면 소리를 멈추고 돌아오면 다시
 document.addEventListener('visibilitychange', () => {
   if (!ac) return;
-  if (document.hidden) ac.suspend().catch(() => {}); else if (musicOn) ac.resume().catch(() => {});
+  if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {});
 });
 
 export function tone(freq, dur = 0.1, { type = 'square', vol = 0.5, slide = 0, delay = 0, bus } = {}) {
@@ -83,23 +83,65 @@ const SFX = {
 };
 export function play(name) { const f = SFX[name]; if (f) { unlock(); f(); } }
 
-// ---------- 배경음악: 짧은 칩튠 루프를 미리 예약해 가며 재생 ----------
-const BPM = 104, STEP = 60 / BPM / 4;
+
+// ---------- 다른 게임 코드가 같은 소리 장치를 쓰도록 ----------
+// 게임이 직접 만든 소리도 이 출구(효과음 버스)로 보내면 음량·음소거·일시정지가 한 번에 적용된다
+export function context() { unlock(); return ac; }
+export function out() { unlock(); return sfxBus || (ac && ac.destination); }
+// 일시정지 메뉴가 열리면 효과음(청소기·물총처럼 계속 나는 소리 포함)은 끄고 배경음악은 작게
+let held = false;
+export function hold(on) {
+  held = !!on;
+  if (!ac) return;
+  const now = ac.currentTime;
+  sfxBus.gain.setTargetAtTime(held ? 0 : cfg.sfx * 0.9, now, 0.03);
+  bgmBus.gain.setTargetAtTime(cfg.bgm * 0.32 * (held ? 0.4 : 1), now, 0.08);
+}
+
+// ---------- 배경음악: 게임마다 분위기가 다른 짧은 칩튠 루프 ----------
 const N = s => s === '.' ? 0 : 440 * Math.pow(2, (s - 69) / 12);
-// 16칸 x 4마디, 숫자는 MIDI 음높이
-const LEAD = [[76, '.', 79, '.', 81, '.', 79, 76, '.', 74, '.', 76, '.', '.', '.', '.'], [72, '.', 74, '.', 76, '.', 74, 72, '.', 71, '.', 69, '.', '.', '.', '.'],
-  [76, '.', 79, '.', 81, '.', 83, 84, '.', 83, '.', 81, '.', 79, '.', '.'], [77, '.', 76, '.', 74, '.', 72, 71, '.', 72, '.', 74, '.', '.', '.', '.']];
-const BASS = [45, 45, 41, 43];
-let musicOn = false, timer = null, nextT = 0, step = 0;
+const _ = '.';
+// lead: 16칸 x 4마디 (숫자는 MIDI 음높이), bass: 마디마다 뿌리음
+const TRACKS = {
+  // 허브·발상 퍼즐: 둥실둥실 우주 산책
+  space: { bpm: 104, wave: 'square', lv: 0.22, bassMode: 'walk', hat: 8,
+    lead: [[76, _, 79, _, 81, _, 79, 76, _, 74, _, 76, _, _, _, _], [72, _, 74, _, 76, _, 74, 72, _, 71, _, 69, _, _, _, _],
+      [76, _, 79, _, 81, _, 83, 84, _, 83, _, 81, _, 79, _, _], [77, _, 76, _, 74, _, 72, 71, _, 72, _, 74, _, _, _, _]],
+    bass: [45, 45, 41, 43] },
+  // 붕어빵·재봉틀: 느긋하고 포근한 장사/수공예
+  cozy: { bpm: 92, wave: 'triangle', lv: 0.34, bassMode: 'walk', hat: 0,
+    lead: [[72, _, 76, _, 79, _, 76, _, 81, _, 79, _, 76, _, _, _], [74, _, 77, _, 81, _, 77, _, 79, _, _, _, 74, _, _, _],
+      [76, _, 79, _, 84, _, 83, _, 81, _, 79, _, 76, _, _, _], [74, _, 76, _, 72, _, _, _, 67, _, 71, _, 72, _, _, _]],
+    bass: [48, 53, 45, 43] },
+  // 돼지 목욕·카페트 청소: 통통 튀는 빠른 액션
+  drive: { bpm: 132, wave: 'square', lv: 0.2, bassMode: 'eighth', hat: 4,
+    lead: [[69, _, 72, 69, 76, _, 74, 72, _, 69, _, 72, 74, _, 76, _], [77, _, 76, 74, 72, _, 74, _, 76, _, 72, _, 69, _, _, _],
+      [69, _, 72, 69, 76, _, 79, _, 81, _, 79, 76, 74, _, 72, _], [71, _, 72, 74, 76, _, 74, _, 71, _, 67, _, 69, _, _, _]],
+    bass: [45, 41, 48, 43] },
+  // 방탈출·대칭 퍼즐: 조용히 생각하게 만드는 단조
+  mystery: { bpm: 84, wave: 'triangle', lv: 0.3, bassMode: 'long', hat: 0,
+    lead: [[74, _, _, 77, _, _, 81, _, 79, _, 77, _, 76, _, _, _], [74, _, _, 77, _, _, 82, _, 81, _, _, _, 77, _, _, _],
+      [72, _, _, 76, _, _, 79, _, 77, _, 76, _, 72, _, _, _], [73, _, _, 76, _, _, 81, _, 79, _, 76, _, 73, _, _, _]],
+    bass: [50, 46, 48, 45] },
+  // 킹받쥬 점프: 약 올리는 반음 행진
+  troll: { bpm: 120, wave: 'square', lv: 0.2, bassMode: 'eighth', hat: 4,
+    lead: [[72, _, 72, 73, 74, _, _, 72, _, 79, _, 78, 77, _, _, _], [72, _, 72, 73, 74, _, _, 72, _, 67, _, 68, 69, _, _, _],
+      [76, _, 75, _, 74, _, 73, _, 72, _, 71, _, 72, _, 79, _], [77, 76, 75, 74, 73, _, 72, _, 67, _, _, _, 60, _, _, _]],
+    bass: [48, 48, 41, 43] },
+};
+export const tracks = Object.keys(TRACKS);
+let musicOn = false, timer = null, nextT = 0, step = 0, cur = TRACKS.space, curName = 'space';
 function schedule() {
   if (!ac) return;
+  const STEP = 60 / cur.bpm / 4;
   while (nextT < ac.currentTime + 0.25) {
     const bar = Math.floor(step / 16) % 4, s = step % 16, t = nextT - ac.currentTime;
-    const n = LEAD[bar][s];
-    if (n !== '.') tone(N(n), STEP * 1.8, { type: 'square', vol: 0.22, delay: t, bus: bgmBus });
-    if (s % 4 === 0) tone(N(BASS[bar]), STEP * 3.2, { type: 'triangle', vol: 0.55, delay: t, bus: bgmBus });
-    if (s % 4 === 2) tone(N(BASS[bar] + 12), STEP * 1.2, { type: 'triangle', vol: 0.3, delay: t, bus: bgmBus });
-    if (s % 8 === 4) noiseHat(t);
+    const n = cur.lead[bar][s], root = cur.bass[bar];
+    if (n !== _) tone(N(n), STEP * 1.8, { type: cur.wave, vol: cur.lv, delay: t, bus: bgmBus });
+    if (cur.bassMode === 'eighth') { if (s % 2 === 0) tone(N(root + (s % 4 === 2 ? 12 : 0)), STEP * 1.6, { type: 'triangle', vol: 0.5, delay: t, bus: bgmBus }); }
+    else if (cur.bassMode === 'long') { if (s % 8 === 0) tone(N(root), STEP * 7, { type: 'triangle', vol: 0.5, delay: t, bus: bgmBus }); if (s % 8 === 4) tone(N(root + 7), STEP * 3, { type: 'sine', vol: 0.25, delay: t, bus: bgmBus }); }
+    else { if (s % 4 === 0) tone(N(root), STEP * 3.2, { type: 'triangle', vol: 0.55, delay: t, bus: bgmBus }); if (s % 4 === 2) tone(N(root + 12), STEP * 1.2, { type: 'triangle', vol: 0.3, delay: t, bus: bgmBus }); }
+    if (cur.hat && s % cur.hat === cur.hat / 2) noiseHat(t);
     nextT += STEP; step++;
   }
 }
@@ -111,9 +153,12 @@ function noiseHat(delay) {
   s.buffer = buf; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = 0.05;
   s.connect(f).connect(g).connect(bgmBus); s.start(t);
 }
-export function music(on) {
-  if (on === musicOn) return;
-  musicOn = on;
+// music(true, '곡 이름')으로 켜고, music(false)로 끈다. 다른 곡 이름을 주면 바로 바꿔 튼다.
+export function music(on, name) {
+  const want = name && TRACKS[name] ? name : curName;
+  if (on === musicOn && (!on || want === curName)) return;
+  musicOn = on; cur = TRACKS[want]; curName = want; step = 0;
   clearInterval(timer); timer = null;
   if (on) { unlock(); if (!ac) return; nextT = ac.currentTime + 0.05; timer = setInterval(schedule, 90); schedule(); }
 }
+export const playing = () => musicOn ? curName : null;

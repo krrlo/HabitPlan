@@ -5,7 +5,17 @@ import * as challenge from '../../js/challenge.js';
 const VS = challenge.incoming('carpet');
 import { C, PX, drawSpace, drawOrbiters, drawFlyers, drawTopHUD, drawTip, pxBar, pxBox, drawEmoji, blit, sprite, pixelizeBigs, setPixelEmoji } from '../../js/space.js';
 
+import * as shell from '../../js/shell.js';
+import * as sound from '../../js/sound.js';
 const GAME_ID = 'carpet';
+const MODS = [
+  { id: 'dark', icon: '🌑', name: '정전', desc: '청소기 불빛 주변만 보여요 · 점수 1.4배', color: '#ff4fd8', mult: 1.4 },
+  { id: 'cats', icon: '🐾', name: '고양이 파티', desc: '외계 고양이가 쉴 새 없이 들어와요 · 1.3배', color: '#7dff8a', mult: 1.3 },
+  { id: 'juice', icon: '🧃', name: '주스 대참사', desc: '번지는 주스가 잔뜩! 빨리 닦아요 · 1.3배', color: '#be5ae6', mult: 1.3 },
+  { id: 'gold', icon: '💎', name: '보물 카페트', desc: '얼룩 밑에 보물이 세 배로 숨어 있어요', color: '#ffe14d', mult: 1 },
+  { id: 'rush', icon: '⏱', name: '타임어택', desc: '제한 시간이 25% 줄어요 · 점수 1.5배', color: '#ffe14d', mult: 1.5, min: 3 },
+];
+let mod = null, nextMod = null, warnSec = 0;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -30,7 +40,7 @@ const pointer = { x: 0, y: 0, px: 0, py: 0, down: false, touch: false, moved: 0,
 const rug = document.createElement('canvas'), rctx = rug.getContext('2d');
 const dirtC = document.createElement('canvas'), dctx = dirtC.getContext('2d');
 
-const timeLimit = () => Math.round(45 - Math.min(level - 1, 10) * 1.2);
+const timeLimit = () => Math.round((45 - Math.min(level - 1, 10) * 1.2) * (mod?.id === 'rush' ? 0.75 : 1));
 const brushR = () => cs * (turbo > 0 ? 2.5 : 1.45);
 
 // ---------- 화면 크기 ----------
@@ -142,14 +152,14 @@ function makeDirt() {
     if (R() < 0.5 && c + 1 < COLS) { dirt[idx(c + 1, r)] = 2.5; kind[idx(c + 1, r)] = 3; }
   }
   spills.length = 0;
-  for (let i = 0; i < Math.min(1 + Math.floor(level / 2), 4); i++) {
+  for (let i = 0; i < Math.min(1 + Math.floor(level / 2), 4) + (mod?.id === 'juice' ? 4 : 0); i++) {
     const c = (R() * COLS) | 0, r = (R() * rows) | 0;
     dirt[idx(c, r)] = 1.2; kind[idx(c, r)] = 2;
     spills.push({ i: idx(c, r), left: 5 + level, timer: 1 + R() });
   }
   treasure = new Uint8Array(n);       // 큰 흙 얼룩 밑에 보물이 숨어 있다
   const muddy = []; for (let i = 0; i < n; i++) if (kind[i] === 1 && dirt[i] > 0.7) muddy.push(i);
-  for (let k = 0; k < Math.min(3 + (level > 3 ? 1 : 0), muddy.length); k++) {
+  for (let k = 0; k < Math.min((3 + (level > 3 ? 1 : 0)) * (mod?.id === 'gold' ? 3 : 1), muddy.length); k++) {
     const i = muddy.splice((R() * muddy.length) | 0, 1)[0];
     const roll = R(); treasure[i] = roll < 0.12 ? 2 : roll < 0.3 ? 3 : roll < 0.45 ? 4 : 1;
   }
@@ -213,7 +223,7 @@ function updateCat(dt, bx, by, cleaning) {
   const target = cat.way[0];
   const dx = target.c - cat.c, dy = target.r - cat.r, d = Math.hypot(dx, dy);
   const sp = cat.speed * (cat.flee ? 3.2 : 1);
-  if (d < 0.2) { cat.way.shift(); if (!cat.way.length) { cat = null; catTimer = Math.max(2.5, 8 - level * 0.6) + Math.random() * 3; } return; }
+  if (d < 0.2) { cat.way.shift(); if (!cat.way.length) { cat = null; catTimer = (Math.max(2.5, 8 - level * 0.6) + Math.random() * 3) * (mod?.id === 'cats' ? 0.25 : 1); } return; }
   cat.c += dx / d * sp * dt; cat.r += dy / d * sp * dt;
   if (Math.abs(dx) > 0.01) cat.dir = dx > 0 ? 1 : -1;
   // 발자국
@@ -230,35 +240,36 @@ function updateCat(dt, bx, by, cleaning) {
       cat.flee = true;
       const exit = cat.c < COLS / 2 ? -4 : COLS + 4;
       cat.way = [{ c: exit, r: cat.r }];
-      bonus += 100; meow(); shake = 6;
+      bonus += 100; meow(); shake = 6; if (navigator.vibrate) try { navigator.vibrate(30); } catch {}
       pop('냥!? +100', sx, sy - cs * 1.5, C.lime, 22);
     }
   }
 }
 
 // ---------- 소리 ----------
-let audio = null, vac = null, muted = false;
+let audio = null, vac = null;
 function initAudio() {
   if (audio) return;
   try {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
+    audio = sound.context();
+    if (!audio) return;
     const len = audio.sampleRate, buf = audio.createBuffer(1, len, len), dd = buf.getChannelData(0);
     for (let i = 0; i < len; i++) dd[i] = Math.random() * 2 - 1;
     const src = audio.createBufferSource(); src.buffer = buf; src.loop = true;
     const bp = audio.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.9;
     vac = audio.createGain(); vac.gain.value = 0;
-    src.connect(bp); bp.connect(vac); vac.connect(audio.destination); src.start();
+    src.connect(bp); bp.connect(vac); vac.connect(sound.out()); src.start();
   } catch { audio = null; }
 }
-const vacVol = v => { if (audio && vac) vac.gain.setTargetAtTime(muted ? 0 : v, audio.currentTime, 0.04); };
+const vacVol = v => { if (audio && vac) vac.gain.setTargetAtTime(v, audio.currentTime, 0.04); };
 function tone(seq, type = 'square', vol = 0.12) {
-  if (!audio || muted) return;
+  if (!audio) return;
   const now = audio.currentTime;
   for (const [dt, f0, f1, len] of seq) {
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, now + dt); o.frequency.exponentialRampToValueAtTime(f1, now + dt + len);
     g.gain.setValueAtTime(vol, now + dt); g.gain.exponentialRampToValueAtTime(0.0001, now + dt + len);
-    o.connect(g); g.connect(audio.destination); o.start(now + dt); o.stop(now + dt + len + 0.02);
+    o.connect(g); g.connect(sound.out()); o.start(now + dt); o.stop(now + dt + len + 0.02);
   }
 }
 const meow = () => tone([[0, 600, 900, 0.12], [0.12, 900, 500, 0.2]], 'triangle', 0.18);
@@ -292,6 +303,7 @@ function emptyBag() { emptying = 0.6; blip(); pop('먼지통 비움!', 80, H - 1
 // ---------- 흐름 ----------
 function startLevel() {
   state = 'play';
+  mod = nextMod ? MODS.find(m => m.id === nextMod) : shell.pickMod(MODS, level); nextMod = null; warnSec = 0;
   levelTime = 0; bag = 0; emptying = 0; turbo = 0; bonus = 0; shake = 0;
   combo = 0; comboT = 0; bestCombo = 0; found = 0; ufo = null; ufoTimer = Math.max(6, 13 - level);
   pickGrid();
@@ -300,6 +312,10 @@ function startLevel() {
   pops.length = 0;
   $('next').hidden = false;
   $('intro').hidden = true; $('clear').hidden = true;
+  if (mod?.id === 'cats') catTimer = 1;
+  if (mod) shell.showMod(mod, level);
+  else shell.banner(`LV.${String(level).padStart(2, '0')}`, `${timeLimit()}초 안에 95% 닦기!`, { kicker: 'STAGE START', ms: 1600 });
+  sound.play('whoosh');
 }
 function finishLevel() {
   state = 'clear'; over = false;
@@ -307,17 +323,18 @@ function finishLevel() {
   cat = null;
   const par = 20 + level * 3;
   const stars = levelTime <= par ? 3 : levelTime <= par + 12 ? 2 : 1;
-  const gain = 500 + level * 200 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + bonus;
+  const gain = Math.round((500 + level * 200 + stars * 300 + Math.max(0, Math.round((par - levelTime) * 10)) + bonus) * (mod?.mult || 1));
   runScore += gain;
   $('clear').querySelector('h2').textContent = '카페트가 반짝반짝!';
   setPixelEmoji($('clear').querySelector('.big'), '✨');
   $('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 다 닦았어요!`;
+  $('clear-msg').textContent = `${levelTime.toFixed(1)}초 만에 다 닦았어요!${mod && mod.mult > 1 ? ` · ${mod.icon} ${mod.name} ×${mod.mult}` : ''}`;
   $('score-box').innerHTML = `+${gain.toLocaleString()}점 <small>이번 판 총 ${runScore.toLocaleString()}점</small>`;
   const coins = profile.record('carpet', { cleared: true, level, time: levelTime, par, timeLeft: timeLimit() - levelTime, acc: undefined, gain });
   if (found) profile.addCoins(found);
   $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">+${coins + found} 코인 🪙${found ? ` (보물 ${found})` : ''}</small><small>최고 콤보 ${bestCombo}</small>`);
   showVs();
+  shell.best(runScore, $('score-box'));
   recordScore();
   for (let i = 0; i < 20; i++) pops.push({ k: 'e', e: '✨', x: cx0 + Math.random() * COLS * cs, y: cy0 + Math.random() * rows * cs, vx: 0, vy: -40, life: 1.2 + Math.random() });
   setTimeout(() => { if (state === 'clear') $('clear').hidden = false; }, 900);
@@ -333,6 +350,8 @@ function gameOver() {
   profile.record('carpet', { cleared: false, level });
   if (found) { profile.addCoins(found); $('score-box').insertAdjacentHTML('beforeend', `<small class="coin">찾은 보물 +${found} 코인 🪙</small>`); }
   showVs();
+  shell.best(runScore, $('score-box'));
+  sound.play('wrong');
   $('next').hidden = true;
   if (runScore > 0) recordScore(); else $('rec').textContent = '';
   setTimeout(() => { $('clear').hidden = false; }, 500);
@@ -369,7 +388,14 @@ pixelizeBigs();
 $('start').onclick = () => { initAudio(); level = 1; runScore = 0; startLevel(); };
 $('next').onclick = () => { level++; startLevel(); };
 $('retry').onclick = () => { if (over) { level = 1; runScore = 0; over = false; } startLevel(); };
-$('mute').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; if (muted) vacVol(0); };
+shell.init({
+  game: GAME_ID, track: 'drive', countdown: true,
+  isPlaying: () => state === 'play',
+  onRestart: () => $('retry').onclick(),
+  restartLabel: '이 카페트 다시',
+  info: () => `LV.${level} · 깨끗함 ${Math.round(cleanPct * 100)}% · 남은 ${Math.max(0, Math.ceil(timeLimit() - levelTime))}초${mod ? ` · ${mod.icon} ${mod.name}` : ''}`,
+});
+shell.onPause(on => { if (on) { pointer.down = false; vacVol(0); } });
 
 function pop(txt, x, y, c = '#fff', size = 20) { x = Math.max(txt.length * size * 0.32 + 8, Math.min(W - txt.length * size * 0.32 - 8, x)); pops.push({ k: 't', txt, x, y, vx: 0, vy: -45, life: 1.1, c, size }); }
 
@@ -466,6 +492,8 @@ function update(dt) {
   if (state === 'play') {
     levelTime += dt;
     if (levelTime >= timeLimit()) { gameOver(); return; }
+    const leftS = Math.ceil(timeLimit() - levelTime);
+    if (leftS <= 5 && leftS !== warnSec) { warnSec = leftS; sound.play('tick'); }
     if (emptying > 0) { emptying -= dt; if (emptying <= 0) bag = 0; }
     if (turbo > 0) turbo -= dt;
     vacVol(cleaning ? 0.12 + Math.min(0.12, moved / 200) : 0);
@@ -504,7 +532,7 @@ function update(dt) {
       if (s.left <= 0) continue;
       s.timer -= dt;
       if (s.timer > 0) continue;
-      s.timer = Math.max(0.35, 0.8 - level * 0.04);
+      s.timer = Math.max(0.35, 0.8 - level * 0.04) * (mod?.id === 'juice' ? 0.7 : 1);
       if (dirt[s.i] < 0.3) { s.left = 0; continue; }
       const c = s.i % COLS, r = (s.i / COLS) | 0;
       const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]][(Math.random() * 4) | 0];
@@ -613,7 +641,7 @@ function drawHUD() {
   if (state === 'intro') return;
   const pct = state === 'clear' && !over ? 1 : cleanPct;
   const left = Math.max(0, Math.ceil(timeLimit() - levelTime));
-  drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct, label: turbo > 0 ? `TURBO ${Math.ceil(turbo)}` : `깨끗함 ${Math.round(pct * 100)}%`, color: turbo > 0 ? C.yel : C.lime });
+  drawTopHUD(ctx, W, { level, sub: `남은 ${left}초 · ${runScore.toLocaleString()}점`, pct, label: turbo > 0 ? `TURBO ${Math.ceil(turbo)}` : `${mod ? mod.icon + ' ' : ''}깨끗함 ${Math.round(pct * 100)}%`, color: turbo > 0 ? C.yel : C.lime });
   // 먼지통
   const gx = 14, gh = 110, gy = H - 206;
   ctx.fillStyle = C.yel; ctx.font = `8px ${PX}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -649,6 +677,13 @@ function render() {
   drawPops();
   drawBrush();
   ctx.restore();
+  if (mod?.id === 'dark' && state === 'play') {
+    // 정전: 청소기 불빛 주변만 보인다 (손을 떼고 있으면 마지막 자리)
+    const r = Math.max(cs * 5, Math.min(W, H) * 0.24), x = pointer.seen ? pointer.x : W / 2, y = pointer.seen ? pointer.y : H / 2;
+    const g = ctx.createRadialGradient(x, y, r * 0.3, x, y, r);
+    g.addColorStop(0, 'rgba(4,3,14,0)'); g.addColorStop(1, 'rgba(4,3,14,.93)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   if (turbo > 0) { ctx.strokeStyle = [C.cyan, C.mag, C.yel][Math.floor(t * 10) % 3]; ctx.lineWidth = 6; ctx.strokeRect(3, 3, W - 6, H - 6); }
   drawHUD();
   drawCombo();
@@ -658,7 +693,7 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  if (!document.hidden) { update(dt); render(); }
+  if (!document.hidden) { if (!shell.paused()) update(dt); render(); }
   requestAnimationFrame(loop);
 }
 resize();
@@ -668,6 +703,7 @@ requestAnimationFrame(loop);
 
 // 개발/테스트용 훅
 window.__game = {
+  get t() { return t; }, get mod() { return mod; }, setMod(id) { nextMod = id; mod = MODS.find(m => m.id === id) || null; },
   get state() { return state; }, get level() { return level; }, get cleanPct() { return cleanPct; }, get bag() { return bag; },
   get cat() { return cat; }, get turbo() { return turbo; }, get runScore() { return runScore; },
   get grid() { return { cx0, cy0, cs, cols: COLS, rows }; },

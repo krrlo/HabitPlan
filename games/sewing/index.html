@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="style.css?v=13">
-<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="../../retro.css?v=14">
 </head>
 <body>
 <canvas id="game" aria-label="재봉틀 게임 화면"></canvas>
@@ -20,11 +20,19 @@
     <div class="big">🧵</div>
     <h1>뚝딱 재봉틀</h1>
     <p>바늘은 제자리에서 콩콩!<br>천은 저절로 밀려가요.</p>
+    <ol class="howto">
+      <li><i>👆</i><b>천을 끌어요</b>누른 채 끌면 천이 따라와요</li>
+      <li><i>🧵</i><b>선에 맞춰요</b>초크선을 바늘 밑으로</li>
+      <li><i>⭐</i><b>가운데로!</b>가운데일수록 고득점</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
     <ul>
-      <li>천을 <b>끌어서</b> 초크선이 바늘 밑에 오게 맞춰요 (PC는 마우스를 누른 채, 폰은 손가락으로)</li>
-      <li>선에서 너무 벗어나면 천이 멈춰요. 선으로 돌아오면 다시 가요</li>
-      <li>선 가운데를 따라갈수록 점수가 높아요</li>
+      <li>천은 저절로 밀려가요. 곡선에서는 옆으로 끌어서 선을 맞춰요</li>
+      <li>선에서 너무 벗어나면 천이 멈춰요. 돌아오면 다시 가요</li>
+      <li>GREAT 이상이 이어지면 <b>콤보</b> 보너스</li>
+      <li>레벨 2부터 <b>이번 판 변수</b>: 🌬 바람 · ⚡ 터보 · ✨ 황금 실 · 🌑 정전 · 📌 시침핀</li>
     </ul>
+    </details>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
     <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
@@ -46,6 +54,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=16"></script>
+<script type="module" src="game.js?v=17"></script>
 </body>
 </html>
