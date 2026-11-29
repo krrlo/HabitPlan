@@ -1,4 +1,4 @@
-const CACHE = 'game-hub-v27';
+const CACHE = 'game-hub-v28';
 const FILES = [
   './', './index.html', './hub.css', './retro.css', './hub.js', './manifest.webmanifest',
   './js/config.js', './js/backend.js', './js/games.js', './js/space.js', './js/avatar.js', './js/profile.js', './js/challenge.js',

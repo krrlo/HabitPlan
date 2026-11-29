@@ -8,7 +8,7 @@
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="stylesheet" href="../../retro.css?v=8">
 </head>
 <body>
@@ -20,14 +20,16 @@
   <div class="card">
     <div class="big">🐷</div>
     <h1>꿀꿀 목욕탕</h1>
-    <p>진흙을 뒤집어쓴 돼지를<br>물총으로 깨끗이 씻겨주세요!</p>
+    <p>꼬질꼬질한 돼지들이 몰려왔어요!<br>물총으로 한 마리씩 깨끗이 씻겨주세요.</p>
     <ul>
       <li>아래 <b>물총을 꾹 누른 채</b> 움직이면 물이 나가요</li>
-      <li>물통이 비면 잠깐 쉬어야 해요</li>
-      <li>레벨이 오를수록 돼지는 <b>작고 빠르고 못돼져요</b> 😏</li>
-      <li><b>제한 시간</b> 안에 못 씻기면 TIME OVER</li>
+      <li>물줄기가 지나가는 곳은 다 씻겨요 · 배와 발도 꼼꼼히!</li>
+      <li>연달아 씻기면 <b>콤보</b> 점수가 쑥쑥 🔥</li>
+      <li>판을 깰 때마다 <b>업그레이드</b>를 하나 골라요</li>
+      <li>가끔 나오는 <b>👑 황금 돼지</b>는 코인 보너스!</li>
       <li>🧽 물 가득 · ⭐ 피버(무한 물) · 💣 쏘면 흙이 펑!</li>
     </ul>
+    <div id="dex" class="dex"></div>
     <div id="who" class="who"></div>
     <button id="start" type="button" class="btn">시작하기</button>
     <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
@@ -43,12 +45,13 @@
     <div id="score-box" class="scorebox"></div>
     <div id="rec" class="rec"></div>
     <div id="vsbox"></div>
+    <div id="ups" class="ups"></div>
     <button id="next" type="button" class="btn">다음 돼지 🐖</button>
     <button id="retry" type="button" class="btn ghost">다시 하기</button>
     <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
   </div>
 </section>
 
-<script type="module" src="game.js?v=14"></script>
+<script type="module" src="game.js?v=15"></script>
 </body>
 </html>
