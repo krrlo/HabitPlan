@@ -273,7 +273,7 @@ async function renderRank() {
 
 // ---------- 다른 사용자 프로필 + 친구 추가 ----------
 const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
-let userOpen = null;
+let userOpen = null, userLook = null;
 async function openUser(uid, nickname) {
   userOpen = uid;
   const me = backend.user(), isMe = me && me.id === uid;
@@ -282,13 +282,13 @@ async function openUser(uid, nickname) {
   $('user-type').textContent = ''; $('user-stats').textContent = '';
   $('user-av').src = avatarURL({ color: 'pink' }, 5);
   $('user-bests').textContent = ''; $('user-msg').textContent = '';
-  $('user-friend').hidden = true;
+  $('user-friend').hidden = true; $('user-chat').hidden = true; userLook = null;
   $('user').hidden = false;
   const [prof, bests] = await Promise.all([backend.getProfile(uid), backend.userBests(uid).catch(() => [])]);
   if (userOpen !== uid) return;
   if (prof) {
     $('user-name').textContent = prof.nickname || nickname;
-    if (prof.look && Object.keys(prof.look).length) $('user-av').src = avatarURL(prof.look, 5);
+    if (prof.look && Object.keys(prof.look).length) { $('user-av').src = avatarURL(prof.look, 5); userLook = prof.look; }
     const s = prof.summary || {};
     if (s.title) $('user-type').textContent = s.title;
     if (s.why) $('user-type').title = s.why;
@@ -312,6 +312,9 @@ function renderFriendBtn(uid, fs) {
   btn.hidden = false; btn.disabled = false;
   btn.className = mine ? 'plain' : 'primary';
   btn.textContent = mine ? '친구 끊기' : fan ? '👥 나도 친구 추가' : '👥 친구 추가';
+  const chat = $('user-chat');
+  chat.hidden = !(mine && fan);
+  chat.onclick = () => { $('user').hidden = true; openChat(uid, { user_id: uid, nickname: $('user-name').textContent, look: userLook }); };
   btn.onclick = async () => {
     btn.disabled = true;
     try {
@@ -320,6 +323,7 @@ function renderFriendBtn(uid, fs) {
       renderFriendBtn(uid, fs);
       if (!$('rank').hidden && rankTab === 'friends') renderRank();
       if (!$('me').hidden) renderMyFriends();
+      if (!$('friends').hidden) renderFriendList();
     } catch (err) { $('user-msg').className = 'msg'; $('user-msg').style.color = ''; $('user-msg').textContent = err.message; btn.disabled = false; }
   };
 }
@@ -341,6 +345,176 @@ async function renderMyFriends() {
     }
   } catch (err) { msg.textContent = err.message; }
 }
+
+
+// ---------- 친구 목록 · 쪽지함 · 대화 ----------
+const avOf = p => avatarURL(p && p.look && Object.keys(p.look).length ? p.look : { color: 'pink' }, 2);
+const ago = iso => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return '방금'; if (s < 3600) return `${Math.floor(s / 60)}분 전`; if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`;
+};
+let frTab = 'list', frState = null, chatWith = null, chatTimer = 0;
+function setUnread(n) {
+  for (const id of ['unread', 'unread2']) { const b = $(id); if (!b) continue; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
+}
+async function refreshUnread() {
+  if (!backend.configured || !backend.user()) { setUnread(0); return; }
+  setUnread(await backend.unreadCount());
+}
+function openFriends(tab = 'list') {
+  if (!backend.configured) { toast('서버 설정 전이라 친구 기능이 꺼져 있어요'); return; }
+  if (!backend.user()) { toast('로그인하면 친구와 쪽지를 쓸 수 있어요'); openAuth('in'); return; }
+  $('friends').hidden = false;
+  showFrTab(tab);
+}
+function showFrTab(tab) {
+  frTab = tab;
+  for (const b of document.querySelectorAll('#fr-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  $('fr-list-pane').hidden = tab !== 'list'; $('fr-inbox-pane').hidden = tab !== 'inbox';
+  if (tab === 'list') renderFriendList(); else renderInbox();
+}
+for (const b of document.querySelectorAll('#fr-tabs button')) b.onclick = () => showFrTab(b.dataset.tab);
+
+function friendRow(p, fs, { found = false } = {}) {
+  const id = p.user_id, mine = fs.mine.has(id), fan = fs.fans.has(id), mutual = mine && fan;
+  const li = el('li', 'fr-row');
+  const img = document.createElement('img'); img.className = 'mini-av'; img.alt = ''; img.src = avOf(p);
+  const who = el('button', 'fr-who'); who.type = 'button';
+  who.append(el('span', 'nm', p.nickname || '플레이어'), el('small', 'fr-tag', mutual ? '💞 서로 친구' : mine ? '내가 추가함 · 상대가 추가하면 쪽지 가능' : fan ? '나를 친구로 추가했어요' : ''));
+  who.onclick = () => openUser(id, p.nickname);
+  li.append(img, who);
+  const me = backend.user();
+  if (me && id === me.id) { li.append(el('small', 'fr-tag', '나')); return li; }
+  if (mutual) {
+    const c = el('button', 'fr-act', '💌'); c.type = 'button'; c.title = '쪽지 보내기'; c.setAttribute('aria-label', `${p.nickname}에게 쪽지`);
+    c.onclick = () => openChat(id, p);
+    li.append(c);
+  } else if (!mine) {
+    const a = el('button', 'fr-act add', fan ? '나도 추가' : '추가'); a.type = 'button';
+    a.onclick = async () => {
+      a.disabled = true;
+      try { await backend.addFriend(id); fs.mine.add(id); toast(fs.fans.has(id) ? '이제 서로 친구예요! 💞 쪽지를 보낼 수 있어요' : '친구로 추가했어요! 상대도 추가하면 쪽지를 주고받을 수 있어요'); renderFriendList(); }
+      catch (err) { toast(err.message); a.disabled = false; }
+    };
+    li.append(a);
+  }
+  return li;
+}
+async function renderFriendList() {
+  const ol = $('fr-list'), msg = $('fr-msg');
+  ol.textContent = ''; msg.textContent = '불러오는 중…';
+  try {
+    const fs = frState = await backend.friendState();
+    const ids = [...new Set([...fs.mine, ...fs.fans])];
+    if (!ids.length) { msg.textContent = '아직 친구가 없어요. 위에서 닉네임으로 찾거나, 랭킹에서 이름을 눌러 추가해 보세요.'; return; }
+    const profs = await backend.profilesOf(ids), byId = Object.fromEntries(profs.map(p => [p.user_id, p]));
+    const rank = id => (fs.mine.has(id) && fs.fans.has(id) ? 0 : fs.fans.has(id) ? 1 : 2);
+    ids.sort((a, b) => rank(a) - rank(b) || (byId[a]?.nickname || '').localeCompare(byId[b]?.nickname || ''));
+    for (const id of ids) ol.append(friendRow(byId[id] || { user_id: id, nickname: '플레이어' }, fs));
+    const mutualN = ids.filter(id => rank(id) === 0).length;
+    msg.textContent = `친구 ${ids.length}명 · 서로 친구 ${mutualN}명 (💌 서로 친구에게만 쪽지를 보낼 수 있어요)`;
+  } catch (err) { msg.textContent = err.message; }
+}
+$('fr-search').onsubmit = async e => {
+  e.preventDefault();
+  const ol = $('fr-found'), q = $('fr-q').value.trim();
+  ol.textContent = ''; ol.hidden = !q;
+  if (!q) return;
+  ol.append(el('li', 'hint', '찾는 중…'));
+  try {
+    const [rows, fs] = await Promise.all([backend.searchProfiles(q), frState ? Promise.resolve(frState) : backend.friendState()]);
+    frState = fs; ol.textContent = '';
+    if (!rows.length) { ol.append(el('li', 'hint', `"${q}" 닉네임을 찾지 못했어요`)); return; }
+    for (const p of rows) ol.append(friendRow(p, fs, { found: true }));
+  } catch (err) { ol.textContent = ''; ol.append(el('li', 'hint', err.message)); }
+};
+
+async function renderInbox() {
+  const ol = $('fr-inbox'), msg = $('fr-inbox-msg'), me = backend.user();
+  ol.textContent = ''; msg.textContent = '불러오는 중…';
+  try {
+    const all = await backend.myMessages();
+    const conv = new Map();                     // 친구별 가장 최근 쪽지 + 안 읽은 수
+    for (const m of all) {
+      const other = m.sender_id === me.id ? m.receiver_id : m.sender_id;
+      if (!conv.has(other)) conv.set(other, { last: m, unread: 0 });
+      if (m.receiver_id === me.id && !m.read_at) conv.get(other).unread++;
+    }
+    if (!conv.size) { msg.textContent = '아직 쪽지가 없어요. 친구 목록에서 💌를 눌러 먼저 보내 보세요!'; setUnread(0); return; }
+    msg.textContent = '';
+    const profs = await backend.profilesOf([...conv.keys()]), byId = Object.fromEntries(profs.map(p => [p.user_id, p]));
+    let total = 0;
+    for (const [id, c] of conv) {
+      const p = byId[id] || { user_id: id, nickname: '플레이어' };
+      total += c.unread;
+      const li = el('li', 'fr-row click' + (c.unread ? ' unread' : ''));
+      const img = document.createElement('img'); img.className = 'mini-av'; img.alt = ''; img.src = avOf(p);
+      const mid = el('div', 'fr-who');
+      mid.append(el('span', 'nm', p.nickname), el('small', 'fr-prev', (c.last.sender_id === me.id ? '나: ' : '') + c.last.body));
+      const right = el('div', 'fr-meta');
+      right.append(el('small', '', ago(c.last.created_at)));
+      if (c.unread) right.append(el('b', 'badge', c.unread > 9 ? '9+' : String(c.unread)));
+      li.append(img, mid, right);
+      li.onclick = () => openChat(id, p);
+      ol.append(li);
+    }
+    setUnread(total);
+  } catch (err) { msg.textContent = err.message; }
+}
+
+async function openChat(fid, p) {
+  chatWith = fid;
+  $('chat-name').textContent = p?.nickname || '친구';
+  $('chat-av').src = avOf(p);
+  $('chat-msg').textContent = ''; $('chat-text').value = '';
+  $('chat-log').textContent = '';
+  $('chat').hidden = false;
+  await loadChat(true);
+  clearInterval(chatTimer);
+  chatTimer = setInterval(() => { if ($('chat').hidden) { clearInterval(chatTimer); return; } if (!document.hidden) loadChat(false); }, 8000);
+  setTimeout(() => $('chat-text').focus({ preventScroll: true }), 50);
+}
+let chatLastId = 0;
+async function loadChat(first) {
+  const fid = chatWith, log = $('chat-log'), me = backend.user();
+  try {
+    const rows = await backend.conversation(fid);
+    if (chatWith !== fid) return;
+    const lastId = rows.length ? rows[rows.length - 1].id : 0;
+    if (!first && lastId === chatLastId) return;
+    chatLastId = lastId;
+    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    log.textContent = '';
+    if (!rows.length) log.append(el('p', 'chat-empty', '첫 쪽지를 보내 보세요 👋'));
+    let day = '';
+    for (const m of rows) {
+      const d = new Date(m.created_at), dd = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+      if (dd !== day) { day = dd; log.append(el('div', 'chat-day', dd)); }
+      const mine = m.sender_id === me.id;
+      const b = el('div', 'bubble' + (mine ? ' mine' : ''));
+      b.append(el('span', 'txt', m.body), el('small', '', `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}${mine && m.read_at ? ' · 읽음' : ''}`));
+      log.append(b);
+    }
+    if (first || nearBottom) log.scrollTop = log.scrollHeight;
+    if (rows.some(m => m.receiver_id === me.id && !m.read_at)) { await backend.markRead(fid); refreshUnread(); }
+  } catch (err) { $('chat-msg').textContent = err.message; }
+}
+$('chat-form').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('chat-text'), btn = $('chat-send'), msg = $('chat-msg');
+  const text = t.value.trim();
+  if (!text) return;
+  btn.disabled = true; msg.textContent = '';
+  try { await backend.sendMessage(chatWith, text); t.value = ''; await loadChat(true); }
+  catch (err) { msg.textContent = err.message; }
+  finally { btn.disabled = false; t.focus({ preventScroll: true }); }
+};
+$('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
+$('open-friends').onclick = () => openFriends($('unread').hidden ? 'list' : 'inbox');
+refreshUnread();
+setInterval(() => { if (!document.hidden) refreshUnread(); }, 60000);
+backend.onAuthChange(() => refreshUnread());
 
 // 닫기 (X 버튼, 바깥 클릭, ESC)
 for (const m of document.querySelectorAll('.modal')) {

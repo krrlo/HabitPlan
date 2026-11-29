@@ -2,7 +2,7 @@
 <html lang="ko" class="hub">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>킹받쥬못하쥬안되쥬</title>
 <meta name="theme-color" content="#07061a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="hub.css?v=14">
-<link rel="stylesheet" href="retro.css?v=14">
+<link rel="stylesheet" href="retro.css?v=15">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -40,6 +40,7 @@
       </div>
       <div class="mp-stats"><span><b id="mp-plays">0</b>플레이</span><span><b id="mp-clears">0</b>클리어</span><span><b id="mp-best">0</b>최고 LV</span></div>
       <div class="btns"><button type="button" id="open-shop" class="play">🛍 상점</button><button type="button" id="open-closet" class="rankbtn closetbtn">👕 옷장</button><button type="button" id="open-ana" class="rankbtn">📊 분석</button></div>
+      <button type="button" id="open-friends" class="friendsbtn">👥 친구 · 💌 쪽지함 <b id="unread" class="badge" hidden>0</b></button>
     </div>
   </section>
   <div class="zone-gap" aria-hidden="true"><span>▼ ▼ ▼</span></div>
@@ -189,10 +190,47 @@
     <ol id="user-bests" class="rank-list"></ol>
     <p id="user-msg" class="msg"></p>
     <button id="user-friend" type="button" class="primary" hidden>👥 친구 추가</button>
+    <button id="user-chat" type="button" class="plain" hidden>💌 쪽지 보내기</button>
+  </div>
+</div>
+
+<!-- 친구 목록 / 쪽지함 -->
+<div id="friends" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="friends-title">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <h2 id="friends-title">친구 · 쪽지</h2>
+    <div id="fr-tabs" class="tabs"><button type="button" data-tab="list" class="on">👥 친구 목록</button><button type="button" data-tab="inbox">💌 쪽지함 <b id="unread2" class="badge" hidden>0</b></button></div>
+    <div id="fr-list-pane">
+      <form id="fr-search" class="fr-search">
+        <input id="fr-q" type="search" maxlength="20" placeholder="닉네임으로 친구 찾기" autocomplete="off">
+        <button type="submit" class="primary">찾기</button>
+      </form>
+      <ol id="fr-found" class="rank-list fr-list" hidden></ol>
+      <ol id="fr-list" class="rank-list fr-list"></ol>
+      <p id="fr-msg" class="hint"></p>
+    </div>
+    <div id="fr-inbox-pane" hidden>
+      <ol id="fr-inbox" class="rank-list fr-list"></ol>
+      <p id="fr-inbox-msg" class="hint"></p>
+    </div>
+  </div>
+</div>
+
+<!-- 쪽지 대화 -->
+<div id="chat" class="modal" hidden>
+  <div class="sheet chat-sheet" role="dialog" aria-modal="true" aria-labelledby="chat-name">
+    <button type="button" class="x" data-close aria-label="닫기">✕</button>
+    <div class="chat-top"><img id="chat-av" class="mini-av" alt=""><h2 id="chat-name">친구</h2></div>
+    <div id="chat-log" class="chat-log" aria-live="polite"></div>
+    <form id="chat-form" class="chat-form">
+      <textarea id="chat-text" maxlength="200" rows="2" placeholder="쪽지 내용 (200자까지)"></textarea>
+      <button id="chat-send" type="submit" class="primary">보내기</button>
+    </form>
+    <p id="chat-msg" class="msg" role="alert"></p>
   </div>
 </div>
 
 <div id="toast" role="status"></div>
-<script type="module" src="hub.js?v=27"></script>
+<script type="module" src="hub.js?v=28"></script>
 </body>
 </html>

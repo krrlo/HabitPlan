@@ -306,3 +306,67 @@ export async function removeFriend(fid) {
     await call(`/rest/v1/friends?user_id=eq.${u.id}&friend_id=eq.${encodeURIComponent(fid)}`, { method: 'DELETE', token, headers: { Prefer: 'return=minimal' } });
   } catch (err) { throw socialErr(err); }
 }
+
+// ---------- 친구 찾기 / 쪽지 (docs/supabase-messages.sql) ----------
+const MSG_MISSING = /messages|schema cache|does not exist/i;
+const msgErr = err => /row-level security|violates/i.test(err.message) ? new Error('서로 친구인 사람에게만 쪽지를 보낼 수 있어요.')
+  : MSG_MISSING.test(err.message) ? new Error('쪽지 기능이 아직 켜지지 않았어요. (Supabase에 docs/supabase-messages.sql 실행이 필요해요)') : err;
+async function authed() {
+  const u = user(), token = await freshToken();
+  if (!u || !token) throw new Error('로그인이 필요해요.');
+  return { u, token };
+}
+// 닉네임 일부로 사람 찾기 (공개 프로필에서)
+export async function searchProfiles(q) {
+  const s = String(q || '').trim().replace(/[*,()%\\]/g, '').slice(0, 20);
+  if (!s) return [];
+  try {
+    return (await call(`/rest/v1/profiles?nickname=ilike.*${encodeURIComponent(s)}*&select=user_id,nickname,look,summary&limit=12`)) || [];
+  } catch (err) { throw socialErr(err); }
+}
+export async function profilesOf(ids) {
+  if (!ids.length) return [];
+  try { return (await call(`/rest/v1/profiles?user_id=in.(${ids.map(encodeURIComponent).join(',')})&select=user_id,nickname,look,summary`)) || []; }
+  catch { return []; }
+}
+// 내가 보냈거나 받은 최근 쪽지 (최신순)
+export async function myMessages(limit = 300) {
+  const { token } = await authed();
+  try { return (await call(`/rest/v1/messages?select=id,sender_id,receiver_id,body,created_at,read_at&order=created_at.desc&limit=${limit}`, { token })) || []; }
+  catch (err) { throw msgErr(err); }
+}
+export async function conversation(fid, limit = 100) {
+  const { u, token } = await authed();
+  const f = encodeURIComponent(fid);
+  const q = `/rest/v1/messages?or=(and(sender_id.eq.${u.id},receiver_id.eq.${f}),and(sender_id.eq.${f},receiver_id.eq.${u.id}))&select=id,sender_id,receiver_id,body,created_at,read_at&order=created_at.desc&limit=${limit}`;
+  try { return ((await call(q, { token })) || []).reverse(); }
+  catch (err) { throw msgErr(err); }
+}
+export async function sendMessage(fid, body) {
+  const { token } = await authed();
+  const text = String(body || '').trim().slice(0, 200);
+  if (!text) throw new Error('내용을 적어주세요.');
+  try {
+    const rows = await call('/rest/v1/messages', { method: 'POST', token, headers: { Prefer: 'return=representation' }, body: { receiver_id: fid, body: text } });
+    return rows && rows[0];
+  } catch (err) { throw msgErr(err); }
+}
+export async function markRead(fid) {
+  const { u, token } = await authed();
+  try {
+    await call(`/rest/v1/messages?sender_id=eq.${encodeURIComponent(fid)}&receiver_id=eq.${u.id}&read_at=is.null`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { read_at: new Date().toISOString() } });
+  } catch {}
+}
+export async function deleteMessage(id) {
+  const { token } = await authed();
+  try { await call(`/rest/v1/messages?id=eq.${Number(id)}`, { method: 'DELETE', token, headers: { Prefer: 'return=minimal' } }); }
+  catch (err) { throw msgErr(err); }
+}
+export async function unreadCount() {
+  const u = user();
+  if (!u) return 0;
+  const token = await freshToken();
+  if (!token) return 0;
+  try { return ((await call(`/rest/v1/messages?receiver_id=eq.${u.id}&read_at=is.null&select=id&limit=99`, { token })) || []).length; }
+  catch { return 0; }
+}

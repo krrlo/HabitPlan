@@ -1,4 +1,13 @@
 // 모든 게임이 같이 쓰는 "픽셀 우주" 그리기 도구: 색, 별 배경, 픽셀 행성, 픽셀 상자, 상단 HUD
+// 화면 확대 막기: iOS 사파리는 user-scalable=no를 무시해서 두 번 탭·핀치로 확대된다
+if (typeof document !== 'undefined' && !window.__noZoom) {
+  window.__noZoom = true;
+  const stop = e => e.preventDefault();
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
+  document.addEventListener('dblclick', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // 두 번 탭 확대는 retro.css의 touch-action:manipulation 이 막는다 (탭이 씹히지 않는 방법)
+}
 export const C = {
   void: '#07061a', deep: '#140f3a', panel: 'rgba(23,18,74,.92)',
   cyan: '#5ef2ff', mag: '#ff4fd8', yel: '#ffe14d', lime: '#7dff8a', ink: '#eae6ff', dim: '#9a93c9', red: '#ff5c7a',
