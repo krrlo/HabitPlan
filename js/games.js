@@ -56,4 +56,12 @@ export const GAMES = [
     path: 'games/devil/index.html',
     color: '#ffe3e3',
   },
+  {
+    id: 'twist',
+    name: '삐딱하게 생각하쥬',
+    emoji: '🧠',
+    desc: '정답은 늘 생각 밖에! 질문 글자를 끌고, 버튼을 떼어내고, 해를 지게 하는 발상 전환 퍼즐 30문제.',
+    path: 'games/twist/index.html',
+    color: '#efe3ff',
+  },
 ];

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>삐딱하게 생각하쥬</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="../../retro.css?v=13">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<!-- 시작 화면 -->
+<section id="title" class="screen">
+  <a class="back" href="../../index.html" aria-label="게임 목록으로">←</a>
+  <button type="button" class="hud-btn snd" data-snd aria-label="소리 켜기/끄기">🔊</button>
+  <div class="title-in">
+    <div class="brand">
+      <div class="tag">BRAIN TWIST · 30 STAGES</div>
+      <h1 class="logo"><span>삐딱하게</span><span>생각하쥬</span></h1>
+      <button type="button" id="mascot" class="mascot-big" aria-label="킹받쥬"></button>
+    </div>
+    <p class="tagline">정답은 늘 <b>생각 밖</b>에 있쥬. 화면에 보이는 건 <b>전부</b> 만질 수 있어요.</p>
+    <div id="vs-slot"></div>
+    <button type="button" id="go" class="btn">▶ 시작하기</button>
+    <div class="title-row">
+      <button type="button" id="open-map" class="btn ghost">스테이지</button>
+      <button type="button" id="open-daily" class="btn ghost">⚡ 스피드런</button>
+    </div>
+    <div class="title-row">
+      <button type="button" id="open-ach" class="btn ghost small">🏅 업적 <span id="ach-count"></span></button>
+      <button type="button" id="open-set" class="btn ghost small">⚙ 소리 설정</button>
+    </div>
+    <div id="progress" class="progress"></div>
+  </div>
+</section>
+
+<!-- 스테이지 목록 -->
+<section id="map" class="screen" hidden>
+  <div class="bar">
+    <button type="button" class="hud-btn" data-home aria-label="처음 화면으로">←</button>
+    <div class="bar-title">STAGE SELECT</div>
+    <div class="bar-stars" id="map-stars"></div>
+  </div>
+  <div id="grid" class="grid"></div>
+</section>
+
+<!-- 플레이 화면 -->
+<section id="play" class="screen" hidden>
+  <div class="hud">
+    <button type="button" class="hud-btn" id="pause-btn" aria-label="일시 정지">⏸</button>
+    <div class="hud-mid">
+      <div class="stage" id="hud-stage">STAGE 01</div>
+      <div class="hud-sub" id="hud-sub"></div>
+    </div>
+    <button type="button" class="hud-chip" id="hud-star" aria-label="모은 별">★ <b id="hud-star-n">0</b></button>
+    <button type="button" class="hud-chip bulb" id="hud-bulb" aria-label="힌트">💡 <b id="hud-bulb-n">3</b></button>
+    <button type="button" class="hud-btn snd" id="hud-snd" data-snd aria-label="소리 켜기/끄기">🔊</button>
+  </div>
+  <div class="stagewrap">
+    <div class="side">
+      <div class="qcard" id="qcard"><div class="qnum" id="qnum">Q.01</div><div class="q" id="q"></div></div>
+      <div class="talk"><span class="talk-face" id="talk-face"></span><div class="bubble" id="bubble">…</div></div>
+    </div>
+    <div class="area" id="area"></div>
+  </div>
+  <div class="keypad" id="keypad" hidden></div>
+</section>
+
+<!-- 일시 정지 -->
+<section id="pause" class="overlay" hidden>
+  <div class="card">
+    <div class="big">⏸</div>
+    <h2>잠깐 쉬는 중</h2>
+    <p id="pause-info"></p>
+    <button type="button" id="resume" class="btn">계속하기</button>
+    <button type="button" id="restart" class="btn ghost">이 문제 처음부터</button>
+    <button type="button" id="to-map" class="btn ghost">스테이지 목록</button>
+    <div class="sound-box" data-sound-box></div>
+  </div>
+</section>
+
+<!-- 소리 설정 (시작 화면에서) -->
+<section id="setsheet" class="overlay" hidden>
+  <div class="card">
+    <h2>소리 설정</h2>
+    <div class="sound-box" data-sound-box></div>
+    <button type="button" class="btn" data-close>닫기</button>
+  </div>
+</section>
+
+<!-- 힌트 -->
+<section id="hint" class="overlay" hidden>
+  <div class="card">
+    <div class="big">💡</div>
+    <h2>힌트</h2>
+    <div id="hint-body" class="hint-body"></div>
+    <button type="button" id="hint-buy" class="btn"></button>
+    <button type="button" id="hint-beg" class="btn ghost beg" hidden><span class="beg-fill"></span><span class="beg-txt">😈 킹받쥬에게 빌기 (꾹 누르기)</span></button>
+    <button type="button" class="btn ghost" data-close>닫고 다시 생각하기</button>
+  </div>
+</section>
+
+<!-- 정답 -->
+<section id="solved" class="overlay" hidden>
+  <div class="card">
+    <div class="big" id="sv-icon">🎉</div>
+    <h2 id="sv-title">정답!</h2>
+    <div class="sv-stars" id="sv-stars"></div>
+    <p class="why" id="sv-why"></p>
+    <div class="sv-stats" id="sv-stats"></div>
+    <div class="sv-score" id="sv-score"></div>
+    <div id="sv-rec" class="rec"></div>
+    <button type="button" id="sv-next" class="btn">다음 문제 ▶</button>
+    <div class="title-row">
+      <button type="button" id="sv-retry" class="btn ghost small">다시 풀기</button>
+      <button type="button" id="sv-map" class="btn ghost small">목록</button>
+    </div>
+  </div>
+</section>
+
+<!-- 스피드런 결과 -->
+<section id="dres" class="overlay" hidden>
+  <div class="card">
+    <div class="big">⚡</div>
+    <h2>스피드런 완주!</h2>
+    <div class="sv-score" id="dr-score"></div>
+    <div class="dr-list" id="dr-list"></div>
+    <div class="sv-stats" id="dr-cmp"></div>
+    <div id="dr-rec" class="rec"></div>
+    <div id="dr-vs"></div>
+    <button type="button" id="dr-again" class="btn">한 번 더 (기록 갱신 도전)</button>
+    <button type="button" class="btn ghost" data-home>처음 화면</button>
+  </div>
+</section>
+
+<!-- 업적 -->
+<section id="ach" class="overlay" hidden>
+  <div class="card">
+    <h2>🏅 업적</h2>
+    <div id="ach-list" class="ach-list"></div>
+    <button type="button" class="btn" data-close>닫기</button>
+  </div>
+</section>
+
+<div id="fx" class="fx" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
