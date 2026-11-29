@@ -132,9 +132,10 @@ export async function updateNickname(nickname) {
   if (!s || !token) throw new Error('로그인이 만료됐어요. 다시 로그인해주세요.');
   const d = await call('/auth/v1/user', { method: 'PUT', token, body: { data: { nickname: nick } } });
   writeSession({ ...readSession(), user: d });
-  try {
-    await call(`/rest/v1/scores?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } });
-  } catch {}
+  await Promise.all([
+    call(`/rest/v1/scores?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } }).catch(() => {}),
+    call(`/rest/v1/profiles?user_id=eq.${encodeURIComponent(d.id)}`, { method: 'PATCH', token, headers: { Prefer: 'return=minimal' }, body: { nickname: nick } }).catch(() => {}),
+  ]);
   return nick;
 }
 
@@ -205,7 +206,21 @@ export async function submitScore(game, score) {
 
 export async function leaderboard(game, limit = 20) {
   const q = `/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&select=user_id,nickname,score&order=score.desc&limit=${limit}`;
-  return (await call(q)) || [];
+  return withNames((await call(q)) || []);
+}
+// 랭킹 이름은 점수를 올릴 때의 닉네임이 남아 있으므로, 지금 닉네임(공개 프로필, 내 계정)으로 바꿔서 보여준다
+async function withNames(rows) {
+  const ids = [...new Set(rows.map(r => r.user_id))];
+  const names = {};
+  if (ids.length) {
+    try {
+      const ps = await call(`/rest/v1/profiles?user_id=in.(${ids.map(encodeURIComponent).join(',')})&select=user_id,nickname`);
+      for (const p of ps || []) names[p.user_id] = p.nickname;
+    } catch {}   // 프로필 기능이 꺼져 있으면 원래 이름 그대로
+  }
+  const me = user();
+  if (me) names[me.id] = me.nickname;
+  return rows.map(r => names[r.user_id] ? { ...r, nickname: names[r.user_id] } : r);
 }
 
 export async function myBest(game) {
@@ -242,7 +257,7 @@ export async function userBests(uid) {
 export async function leaderboardFor(game, ids) {
   if (!ids.length) return [];
   const q = `/rest/v1/leaderboard?game=eq.${encodeURIComponent(game)}&user_id=in.(${ids.map(encodeURIComponent).join(',')})&select=user_id,nickname,score&order=score.desc`;
-  return (await call(q)) || [];
+  return withNames((await call(q)) || []);
 }
 // 친구 관계: { mine: 내가 추가한 id들, fans: 나를 추가한 id들 }
 export async function friendState() {
