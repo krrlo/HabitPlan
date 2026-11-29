@@ -1,4 +1,4 @@
-const CACHE = 'game-hub-v31';
+const CACHE = 'game-hub-v32';
 const FILES = [
   './', './index.html', './hub.css', './retro.css', './hub.js', './manifest.webmanifest',
   './js/config.js', './js/backend.js', './js/games.js', './js/space.js', './js/avatar.js', './js/profile.js', './js/challenge.js',
@@ -7,6 +7,7 @@ const FILES = [
   './games/carpet/index.html', './games/carpet/style.css', './games/carpet/game.js',
   './games/escape/index.html', './games/escape/style.css', './games/escape/game.js', './games/escape/themes.js',
   './games/bungeo/index.html', './games/bungeo/style.css', './games/bungeo/game.js',
+  './games/symmetry/index.html', './games/symmetry/style.css', './games/symmetry/game.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 

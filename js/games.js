@@ -40,4 +40,12 @@ export const GAMES = [
     path: 'games/bungeo/index.html',
     color: '#fff1d6',
   },
+  {
+    id: 'symmetry',
+    name: '우주 대칭 퍼즐',
+    emoji: '🪞',
+    desc: '흩어진 조각을 옮기고 돌려서 선대칭 도형을 완성! 완성 그림은 없어요. (데블스 플랜 대칭 퍼즐)',
+    path: 'games/symmetry/index.html',
+    color: '#e3e8ff',
+  },
 ];
