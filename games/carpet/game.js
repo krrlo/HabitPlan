@@ -27,7 +27,7 @@ let level = 1, runScore = 0, bonus = 0, over = false;
 let t = 0, levelTime = 0, frameDt = 0.016;
 let rows = 24, cs = 16, cx0 = 0, cy0 = 0;
 let dirt = new Float32Array(0), kind = new Uint8Array(0), noise = new Float32Array(0);
-let startSum = 1, cleanPct = 0, probeTimer = 0;
+let startSum = 1, cleanPct = 0, probeTimer = 0, mustHint = 0;
 let bag = 0, emptying = 0, turbo = 0, shake = 0;
 let cat = null, catTimer = 4, item = null, itemTimer = 10;
 const spills = [], pops = [];
@@ -164,7 +164,13 @@ function makeDirt() {
     const roll = R(); treasure[i] = roll < 0.12 ? 2 : roll < 0.3 ? 3 : roll < 0.45 ? 4 : 1;
   }
   startSum = Math.max(1, sumDirt());
-  cleanPct = 0;
+  cleanPct = 0; mustHint = 0;
+}
+// 껌과 번지는 주스 원천은 다 닦아야 완료
+function mustLeft() {
+  for (let i = 0; i < dirt.length; i++) if (kind[i] === 3 && dirt[i] > 0.05) return { c: i % COLS, r: (i / COLS) | 0, k: 3 };
+  for (const s of spills) if (dirt[s.i] > 0.05) return { c: s.i % COLS, r: (s.i / COLS) | 0, k: 2 };
+  return null;
 }
 const sumDirt = () => { let s = 0; for (let i = 0; i < dirt.length; i++) s += Math.min(dirt[i], 1) * (kind[i] === 3 ? 2.5 : 1); return s; };
 
@@ -314,7 +320,7 @@ function startLevel() {
   $('intro').hidden = true; $('clear').hidden = true;
   if (mod?.id === 'cats') catTimer = 1;
   if (mod) shell.showMod(mod, level);
-  else shell.banner(`LV.${String(level).padStart(2, '0')}`, `${timeLimit()}초 안에 95% 닦기!`, { kicker: 'STAGE START', ms: 1600 });
+  else shell.banner(`LV.${String(level).padStart(2, '0')}`, `${timeLimit()}초 안에 95% 닦기! 껌은 꼭!`, { kicker: 'STAGE START', ms: 1600 });
   sound.play('whoosh');
 }
 function finishLevel() {
@@ -560,7 +566,15 @@ function update(dt) {
     if (probeTimer <= 0) {
       probeTimer = 0.2;
       cleanPct = Math.max(0, Math.min(1, 1 - sumDirt() / startSum));
-      if (cleanPct >= 0.95) finishLevel();
+      const must = mustLeft();
+      if (must) cleanPct = Math.min(cleanPct, 0.99);          // 껌·주스 원천이 남으면 100% 아님
+      if (cleanPct >= 0.95) {
+        if (!must) finishLevel();
+        else if ((mustHint -= 0.2) <= 0) {                     // 95% 넘었는데 껌이 남았으면 알려주기
+          mustHint = 2.5;
+          pop(must.k === 3 ? '껌이 남았어요!' : '주스 얼룩이 남았어요!', cx0 + (must.c + 0.5) * cs, cy0 + must.r * cs, C.mag, 18);
+        }
+      }
     }
   } else vacVol(0);
   updateCat(dt, bx, by, cleaning);
