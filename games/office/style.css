@@ -1,0 +1,57 @@
+:root{--ink:#4a3a30;--pink:#ff8fb0;--font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe9ff;font-family:var(--font);color:var(--ink);overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mute{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:1.2rem;z-index:3}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(191,233,255,.55);backdrop-filter:blur(3px);z-index:5;padding:20px}
+.overlay[hidden]{display:none}
+.card{width:100%;max-width:360px;background:#fff;border-radius:26px;padding:26px 22px 22px;text-align:center;box-shadow:0 12px 40px rgba(60,40,20,.2)}
+.big{font-size:3.6rem;line-height:1}
+h1{margin:6px 0 4px;font-size:2rem;font-weight:900;letter-spacing:-.02em}
+h2{margin:8px 0 2px;font-size:1.4rem;font-weight:900}
+p{margin:6px 0 10px;line-height:1.55}
+ul{list-style:none;margin:0 0 16px;padding:12px 14px;background:#fff4f7;border-radius:14px;text-align:left;font-size:.9rem;line-height:1.9}
+.stars{font-size:2rem;letter-spacing:.1em;margin:4px 0}
+.btn{display:block;width:100%;border:0;border-radius:16px;background:var(--pink);color:#fff;font:inherit;font-weight:800;font-size:1.1rem;padding:15px;margin-top:8px;cursor:pointer;box-shadow:0 4px 0 #e0678d}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0678d}
+.btn.ghost{background:#f1ece6;color:var(--ink);box-shadow:0 4px 0 #ded5cb}
+.best{margin-top:10px;font-size:.85rem;color:#9a8a80;min-height:1em}
+
+.back{position:fixed;left:12px;top:calc(76px + env(safe-area-inset-top));z-index:3;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-weight:700;font-size:.8rem;padding:7px 12px;border-radius:999px}
+.btn.link{text-align:center;text-decoration:none}
+.scorebox{font-size:1.5rem;font-weight:900;color:#e0678d;margin:6px 0 2px}
+.scorebox small{display:block;font-size:.8rem;font-weight:600;color:#9a8a80}
+.rec{min-height:1.3em;font-size:.85rem;color:#7a6a60;margin:2px 0 4px}
+.rec.ok{color:#2f8f55;font-weight:700}
+.rec.bad{color:#d23b3b}
+.rec a,.who a{color:#e0678d;font-weight:700}
+
+/* 사장실 청소하쥬 */
+.tools{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;width:min(420px,calc(100% - 24px))}
+.tools[hidden]{display:none}
+.tools button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 5px;background:rgba(18,14,56,.92);border:0;color:var(--ink,#eae6ff);font:inherit;font-size:.82rem;cursor:pointer;box-shadow:inset 0 0 0 3px var(--dim,#9a93c9);position:relative;touch-action:manipulation}
+.tools button i{font-style:normal;font-size:1.6rem;line-height:1;height:30px;display:flex;align-items:center}
+.tools button b{font-weight:400}
+.tools button kbd{position:absolute;right:6px;top:4px;font:9px "Press Start 2P",monospace;color:var(--dim,#9a93c9)}
+.tools button.on{box-shadow:inset 0 0 0 3px var(--yel,#ffe14d);background:rgba(60,48,10,.92);color:var(--yel,#ffe14d)}
+.tools button.on kbd{color:var(--yel,#ffe14d)}
+.land .tools{left:calc(10px + env(safe-area-inset-left));top:112px;bottom:auto;transform:none;flex-direction:column;width:84px}
+.bossres{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;padding:0 14px;pointer-events:none}
+.bossres[hidden]{display:none}
+.bossres .card{pointer-events:auto;max-width:360px;padding:14px 18px 16px;animation:brIn .3s steps(4)}
+@keyframes brIn{from{transform:translateY(40px);opacity:0}}
+.bossres h2{margin:4px 0 0;font-size:1.25rem}
+.bossres p{margin:4px 0 6px;font-size:.88rem}
+.br-top{display:flex;align-items:center;justify-content:center;gap:12px}
+.br-top .stars{font-size:1.5rem;margin:0}
+.br-face img{display:block}
+.br-pct{font-family:"Press Start 2P",monospace;font-size:14px;color:var(--lime,#7dff8a)}
+.br-pct.bad{color:var(--red,#ff5c7a)}
+.bossres .scorebox{font-size:1.15rem;margin:2px 0}
+.br-lives{font-size:.8rem;color:var(--dim,#9a93c9);margin:2px 0 4px;letter-spacing:.1em}
+.log{list-style:none;margin:6px 0 8px;padding:8px 12px;font-size:.82rem;line-height:1.7;text-align:left}
+.log:empty{display:none}
+@media (orientation: landscape) and (max-height: 560px) {
+  .bossres{left:auto;right:calc(12px + env(safe-area-inset-right));bottom:auto;top:84px;width:300px;padding:0}
+  .bossres .card{display:block!important;max-width:300px}
+}

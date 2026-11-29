@@ -112,4 +112,12 @@ export const GAMES = [
     path: 'games/pottery/index.html',
     color: '#ffeedd',
   },
+  {
+    id: 'office',
+    name: '사장실 청소하쥬',
+    emoji: '🧽',
+    desc: '사장님 엘리베이터 타고 올라오는 중! 쓰레기는 분리수거, 얼룩은 박박, 액자는 반듯하게. 검사에서 70% 못 넘으면 시말서!',
+    path: 'games/office/index.html',
+    color: '#e8f0ff',
+  },
 ];

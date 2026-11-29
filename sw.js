@@ -16,6 +16,7 @@ const FILES = [
   './games/runaway/index.html', './games/runaway/style.css', './games/runaway/game.js', './games/runaway/runaway.css',
   './games/ports/index.html', './games/ports/ports.css', './games/ports/game.js', './games/ports/ports.js',
   './games/pottery/index.html', './games/pottery/style.css', './games/pottery/game.js',
+  './games/office/index.html', './games/office/style.css', './games/office/game.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 

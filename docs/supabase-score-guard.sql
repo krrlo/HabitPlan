@@ -24,7 +24,8 @@ insert into public.score_limits (game, max_score) values
   ('tower', 200000),   -- 흔들흔들 우주 탑쌓기: 끝없이 쌓는 게임이라 넉넉하게
   ('runaway', 45000),  -- 도망가는 확인 버튼: 신청서 8장 × 최대 4,640
   ('ports', 80000),    -- 포트 외우쥬: 60초 타임어택 (문제당 최대 약 900)
-  ('pottery', 300000)  -- 우주 도자기 공방: 도자기 한 점 최대 약 3,000 + 고양이 쫓기, 목숨이 남는 동안 계속
+  ('pottery', 300000), -- 우주 도자기 공방: 도자기 한 점 최대 약 3,000 + 고양이 쫓기, 목숨이 남는 동안 계속
+  ('office', 2000000) -- 사장실 청소하쥬: 방 하나 최대 약 40,000 (콤보 3배 + 변수 배율), 시말서 3장 전까지 계속
 on conflict (game) do update set max_score = excluded.max_score;
 
 create or replace function public.guard_score()

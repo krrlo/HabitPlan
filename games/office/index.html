@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>사장실 청소하쥬</title>
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="../../retro.css?v=19">
+</head>
+<body>
+<canvas id="game" aria-label="사장실 청소 게임 화면"></canvas>
+<a id="back" class="back" href="../../index.html" aria-label="게임 목록으로" title="게임 목록">←</a>
+<div id="tools" class="tools" role="toolbar" aria-label="청소 도구" hidden>
+  <button type="button" data-t="hand" class="on"><i>✋</i><b>손</b><kbd>1</kbd></button>
+  <button type="button" data-t="cloth"><i>🧽</i><b>걸레</b><kbd>2</kbd></button>
+  <button type="button" data-t="spray"><i>🧴</i><b>분무기</b><kbd>3</kbd></button>
+</div>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="big">🧽</div>
+    <h1>사장실 청소하쥬</h1>
+    <p>사장님이 엘리베이터 타고 올라오는 중!<br>도착하기 전에 엉망인 사장실을 싹 치워요.</p>
+    <ol class="howto">
+      <li><i>✋</i><b>정리</b>물건을 끌어 제자리에</li>
+      <li><i>🧽</i><b>닦기</b>얼룩을 박박 문질러요</li>
+      <li><i>🧴</i><b>분무</b>끈적이·화분엔 칙칙</li>
+    </ol>
+    <details class="rules"><summary>자세한 규칙</summary>
+    <ul>
+      <li>아래 도구 버튼(키보드 1·2·3)으로 도구를 바꿔요</li>
+      <li>✋ 쓰레기 → 🗑 일반, 캔·병 → ♻ 재활용, 서류 → 서류함, 책 → 책장. <b>잘못 넣으면 감점!</b></li>
+      <li>✋ 삐뚤어진 액자는 탭해서 반듯하게</li>
+      <li>🧽 먼지는 쓱쓱, 커피 자국은 박박 여러 번</li>
+      <li>🧴 끈적한 얼룩은 분무기로 불린 다음 닦아요 · 시든 화분에 물 주기</li>
+      <li>쉬지 않고 치우면 <b>콤보</b>로 점수가 최대 3배 · 📱 사장님 지시를 10초 안에 하면 보너스</li>
+      <li>사장님 검사에서 청결도 <b>70%</b>가 안 되면 시말서 📄 · 3장이면 해고!</li>
+      <li>2단계부터 <b>이번 판 변수</b>: ☕ 커피 대참사 · 🐈 사장님 고양이 · 🤖 고장난 로봇청소기 · 🌑 정전 · 🛗 급행 엘리베이터</li>
+    </ul>
+    </details>
+    <div id="lifebest" class="deaths"></div>
+    <div id="who" class="who"></div>
+    <button id="start" type="button" class="btn">청소 시작!</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<section id="bossres" class="bossres" hidden>
+  <div class="card">
+    <div class="br-top"><span id="br-face" class="br-face"></span><span id="br-stars" class="stars"></span><span id="br-pct" class="br-pct"></span></div>
+    <h2 id="br-title"></h2>
+    <p id="br-msg"></p>
+    <div id="br-pts" class="scorebox"></div>
+    <div class="br-lives">시말서 <span id="br-lives"></span></div>
+    <button id="next" type="button" class="btn">다음 사장실 ▶</button>
+  </div>
+</section>
+
+<section id="clear" class="overlay" hidden>
+  <div class="card">
+    <div class="big">🧽</div>
+    <h2>결과</h2>
+    <div id="stars" class="stars"></div>
+    <p id="clear-msg"></p>
+    <ul id="log" class="log"></ul>
+    <div id="score-box" class="scorebox"></div>
+    <div id="rec" class="rec"></div>
+    <div id="vsbox"></div>
+    <button id="retry" type="button" class="btn">다시 출근하기</button>
+    <a href="../../index.html" class="btn ghost link">게임 목록으로</a>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
